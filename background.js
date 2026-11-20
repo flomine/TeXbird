@@ -58,3 +58,24 @@ messenger.menus.onClicked.addListener((info, tab) => {
 
 messenger.runtime.onInstalled.addListener(createMenus);
 messenger.runtime.onStartup.addListener(createMenus);
+
+// --- Enregistrement de fichiers (export PNG/SVG, profils JSON) --------------
+
+const DOWNLOAD_URL = /^data:(image\/png|image\/svg\+xml|application\/json)[;,]/;
+const DOWNLOAD_NAME = /^[\w-]+\.(png|svg|json)$/;
+
+messenger.runtime.onMessage.addListener((msg) => {
+  if (msg?.type !== "texbird-download") return undefined;
+  if (typeof msg.url !== "string" || !DOWNLOAD_URL.test(msg.url) ||
+      typeof msg.filename !== "string" || !DOWNLOAD_NAME.test(msg.filename)) {
+    return Promise.resolve({ ok: false, error: "unsupported file" });
+  }
+  return messenger.downloads
+    .download({ url: msg.url, filename: msg.filename, saveAs: true, conflictAction: "uniquify" })
+    .then(
+      () => ({ ok: true }),
+      (e) => /cancel/i.test(e?.message)
+        ? { ok: false, canceled: true }
+        : { ok: false, error: e?.message || String(e) }
+    );
+});

@@ -23,8 +23,11 @@ copy of MathJax: no LaTeX installation, no external process, no Experiment API.
   the keyboard shortcut **Alt+Shift+L** (configurable).
 - Options page for the default type, color, size and resolution.
 - Reuse your recent equations, or insert built-in and saved templates.
-- Define custom TeX macros and save them locally between sessions; invalid
-  definitions are reported with their line before saving.
+- Define custom TeX macros in named profiles (e.g. one per course or field)
+  and switch between them; invalid definitions are reported with their line
+  before saving.
+- Import and export macro profiles as a JSON file.
+- Save a rendered equation as a PNG or SVG file.
 - LaTeX source kept in `alt` / `data-latex` for accessibility and re-editing.
 - TeX packages available offline: `ams`, `color`, `cancel`, `physics`,
   `boldsymbol`, `mhchem`, `braket`.
@@ -57,13 +60,36 @@ as a template. Defaults, saved templates and the history are managed from the
 **Options** link in the popup footer (or the add-on's preferences). Everything
 is stored locally.
 
+**PNG** and **SVG** save the previewed equation to a file instead of inserting
+it (PNG uses the chosen resolution).
+
+Under **Custom macros**, pick the active profile; **Save macros** updates it.
+Create, rename, delete, import and export profiles from **Manage profiles…**
+(the options page). The JSON export looks like:
+
+```json
+{
+  "format": "texbird-macro-profiles",
+  "version": 1,
+  "profiles": [
+    { "name": "Default", "definitions": "\\newcommand{\\RR}{\\mathbb{R}}" }
+  ]
+}
+```
+
+Importing replaces profiles with the same name and adds the others; profiles
+with invalid definitions are skipped.
+
 ## Architecture
 
 - `popup/` — input + live preview. MathJax (`svg`, `fontCache: "none"`) produces a
   self-contained SVG (glyphs as paths), rasterized to PNG via `<canvas>`.
 - `options/` — options page (defaults, saved templates, history).
 - `common/settings.js` — settings shared by the popup and the options page.
-- `background.js` — registers the compose script and the context menu entry.
+- `common/macros.js` — macro profiles, JSON import/export and macro validation.
+- `common/files.js` — asks the background page to save a file.
+- `background.js` — registers the compose script and the context menu entry,
+  and saves exported files (`downloads` API, with a *Save as* dialog).
 - `compose-script.js` — injected into every compose window by `background.js`
   (`scripting.compose.registerScripts`). Receives the image and inserts it at the
   cursor.

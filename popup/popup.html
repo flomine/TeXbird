@@ -69,6 +69,11 @@
 
     <details class="macro-settings">
       <summary data-i18n="customMacros">Custom macros</summary>
+      <div class="profile-row">
+        <label for="macro-profile" data-i18n="macroProfile">Profile</label>
+        <select id="macro-profile"></select>
+        <a href="#" id="manage-profiles" data-i18n="manageProfiles">Manage profiles…</a>
+      </div>
       <label for="macro-definitions" data-i18n="macroDefinitions">TeX definitions</label>
       <textarea id="macro-definitions" rows="3" spellcheck="false"
         placeholder="\newcommand{\RR}{\mathbb{R}}&#10;\newcommand{\abs}[1]{\left|#1\right|}"></textarea>
@@ -82,7 +87,13 @@
 
     <div class="actions">
       <span id="insert-hint" class="hint" data-i18n="insertHint">Ctrl+Enter to insert</span>
-      <button id="insert" class="primary" disabled data-i18n="insertButton">Insert</button>
+      <div class="action-buttons">
+        <button id="export-png" type="button" class="export-button" disabled title="Save as a PNG file"
+          data-i18n-title="exportPngTitle">PNG</button>
+        <button id="export-svg" type="button" class="export-button" disabled title="Save as an SVG file"
+          data-i18n-title="exportSvgTitle">SVG</button>
+        <button id="insert" class="primary" disabled data-i18n="insertButton">Insert</button>
+      </div>
     </div>
 
     <footer class="popup-footer">
@@ -92,9 +103,11 @@
     </footer>
   </div>
 
-  <script src="mj-config.js"></script>
+  <script src="../common/mj-config.js"></script>
   <script src="../mathjax/tex-svg.js"></script>
   <script src="../common/settings.js"></script>
+  <script src="../common/macros.js"></script>
+  <script src="../common/files.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

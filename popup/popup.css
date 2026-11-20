@@ -234,3 +234,33 @@ mjx-container { margin: 0 !important; }
   cursor: pointer;
 }
 .icon-button:disabled { opacity: 0.5; cursor: default; }
+
+/* Profils de macros */
+.profile-row { display: flex; align-items: center; gap: 6px; }
+.profile-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+}
+.profile-row a { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.profile-row a:hover { color: var(--fg); }
+
+/* Export PNG / SVG */
+.action-buttons { display: flex; align-items: center; gap: 6px; }
+.export-button {
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.export-button:disabled { opacity: 0.5; cursor: default; }

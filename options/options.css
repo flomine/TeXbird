@@ -43,7 +43,7 @@ h2 { margin: 0 0 4px; font-size: 15px; }
 }
 .choices { display: flex; gap: 16px; }
 
-input[type="number"], select, button {
+input[type="number"], input[type="text"], textarea, select, button {
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -76,3 +76,22 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Profils de macros */
+.profile-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.profile-bar select { min-width: 160px; }
+.profile-fields { margin-bottom: 10px; }
+input[type="text"] { width: 240px; }
+.field-label { display: block; margin-bottom: 4px; }
+textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+  font-size: 12px;
+}
+textarea[aria-invalid="true"], input[aria-invalid="true"] { border-color: #d32f2f; }
+textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.status.error { color: #d32f2f; }
+.button-group { display: flex; gap: 8px; flex-shrink: 0; }
+button:disabled { opacity: 0.5; cursor: default; }

@@ -5,6 +5,8 @@
 const $ = (id) => document.getElementById(id);
 let templates = [];
 let statusTimer = null;
+let macroState = { profiles: [], active: "" };
+let deleteConfirmTimer = null;
 
 function message(key, ...substitutions) {
   return messenger.i18n.getMessage(key, substitutions.map(String));
@@ -91,6 +93,168 @@ async function deleteTemplate(index) {
   }
 }
 
+// --- Profils de macros ------------------------------------------------------
+
+function setProfileStatus(text, isError = false) {
+  $("profile-status").textContent = text || "";
+  $("profile-status").classList.toggle("error", isError);
+}
+
+function currentProfile() {
+  return macroState.profiles.find((p) => p.name === macroState.active);
+}
+
+function renderProfiles() {
+  $("profile-select").replaceChildren(
+    ...macroState.profiles.map((p) => {
+      const option = document.createElement("option");
+      option.value = p.name;
+      option.textContent = p.name;
+      return option;
+    })
+  );
+  $("profile-select").value = macroState.active;
+  const profile = currentProfile();
+  $("profile-name").value = profile?.name ?? "";
+  $("profile-definitions").value = profile?.definitions ?? "";
+  $("profile-name").setAttribute("aria-invalid", "false");
+  $("profile-definitions").setAttribute("aria-invalid", "false");
+  $("new-profile").disabled = macroState.profiles.length >= TEXBIRD_MAX_PROFILES;
+  resetDeleteButton();
+}
+
+function resetDeleteButton() {
+  clearTimeout(deleteConfirmTimer);
+  $("delete-profile").textContent = message("deleteProfile");
+  delete $("delete-profile").dataset.confirm;
+  $("delete-profile").disabled = macroState.profiles.length <= 1;
+}
+
+// Enregistre l'état ; en cas d'échec, l'état en mémoire n'est pas modifié.
+async function commitProfiles(profiles, active) {
+  try {
+    await saveMacroProfiles(profiles, active);
+  } catch (e) {
+    setProfileStatus(message("optionsSaveFailed", e), true);
+    return false;
+  }
+  macroState = { profiles, active };
+  renderProfiles();
+  return true;
+}
+
+async function selectProfile() {
+  if (await commitProfiles(macroState.profiles, $("profile-select").value)) setProfileStatus("");
+}
+
+async function mathJaxReady() {
+  try {
+    await MathJax.startup.promise;
+    return true;
+  } catch (e) {
+    setProfileStatus(message("mathjaxStartError", e), true);
+    return false;
+  }
+}
+
+async function saveProfile() {
+  const name = normalizeProfileName($("profile-name").value);
+  const definitions = $("profile-definitions").value.trim();
+  let nameError = "";
+  if (!isValidProfileName(name)) nameError = message("profileNameInvalid");
+  else if (macroState.profiles.some((p) => p.name !== macroState.active && sameProfileName(p.name, name))) {
+    nameError = message("profileNameTaken");
+  }
+  $("profile-name").setAttribute("aria-invalid", String(Boolean(nameError)));
+  if (nameError) {
+    setProfileStatus(nameError, true);
+    return;
+  }
+  if (!(await mathJaxReady())) return;
+  const invalid = validateMacros(definitions);
+  $("profile-definitions").setAttribute("aria-invalid", String(Boolean(invalid)));
+  if (invalid) {
+    setProfileStatus(message("macroInvalid", invalid.line, invalid.error), true);
+    return;
+  }
+  const profiles = macroState.profiles.map((p) =>
+    p.name === macroState.active ? { name, definitions } : p
+  );
+  if (await commitProfiles(profiles, name)) setProfileStatus(message("profileSaved"));
+}
+
+async function newProfile() {
+  if (macroState.profiles.length >= TEXBIRD_MAX_PROFILES) return;
+  let n = macroState.profiles.length + 1;
+  while (macroState.profiles.some((p) => sameProfileName(p.name, message("profileNumbered", n)))) n++;
+  const name = message("profileNumbered", n);
+  if (await commitProfiles([...macroState.profiles, { name, definitions: "" }], name)) {
+    setProfileStatus("");
+    $("profile-name").select();
+  }
+}
+
+// Premier clic : demande confirmation ; second clic dans les 4 s : supprime.
+async function deleteProfile() {
+  const button = $("delete-profile");
+  if (macroState.profiles.length <= 1) return;
+  if (!button.dataset.confirm) {
+    button.dataset.confirm = "1";
+    button.textContent = message("confirmDeleteProfile");
+    deleteConfirmTimer = setTimeout(resetDeleteButton, 4000);
+    return;
+  }
+  const profiles = macroState.profiles.filter((p) => p.name !== macroState.active);
+  if (await commitProfiles(profiles, profiles[0].name)) setProfileStatus("");
+}
+
+async function exportProfiles() {
+  try {
+    const url = textToDataUrl(exportProfilesJson(macroState.profiles), "application/json");
+    const result = await texbirdSaveFile(url, "texbird-macros.json");
+    if (result.ok) setProfileStatus(message("fileSaved"));
+  } catch (e) {
+    setProfileStatus(message("exportFailed", e.message || e), true);
+  }
+}
+
+// Fusionne le fichier : un profil du même nom est remplacé, les autres sont
+// ajoutés. Les profils dont les définitions sont invalides sont ignorés.
+async function importProfiles(file) {
+  let entries;
+  try {
+    if (file.size > TEXBIRD_IMPORT_MAX_BYTES) throw new Error("file too large");
+    entries = sanitizeProfiles(parseProfilesJson(await file.text()));
+  } catch (e) {
+    setProfileStatus(message("importInvalidFile"), true);
+    return;
+  }
+  if (!(await mathJaxReady())) return;
+
+  const profiles = [...macroState.profiles];
+  const skipped = [];
+  let imported = 0;
+  for (const entry of entries) {
+    if (validateMacros(entry.definitions)) {
+      skipped.push(entry.name);
+      continue;
+    }
+    const index = profiles.findIndex((p) => sameProfileName(p.name, entry.name));
+    if (index >= 0) profiles[index] = { ...entry, name: profiles[index].name };
+    else if (profiles.length < TEXBIRD_MAX_PROFILES) profiles.push(entry);
+    else {
+      skipped.push(entry.name);
+      continue;
+    }
+    imported++;
+  }
+  const active = profiles.some((p) => p.name === macroState.active) ? macroState.active : profiles[0].name;
+  if (!(await commitProfiles(profiles, active))) return;
+  const report = [message("profilesImported", imported)];
+  if (skipped.length) report.push(message("profilesSkipped", skipped.join(", ")));
+  setProfileStatus(report.join(" "), skipped.length > 0);
+}
+
 // --- Historique -------------------------------------------------------------
 
 function renderRecentCount(count) {
@@ -132,9 +296,26 @@ async function showShortcut() {
   templates = settings.templates;
   renderTemplates();
   renderRecentCount(settings.recent.length);
+  try {
+    macroState = await loadMacroProfiles();
+  } catch (e) {
+    setProfileStatus(message("optionsSaveFailed", e), true);
+  }
+  renderProfiles();
 
   $("defaults-form").addEventListener("change", saveDefaults);
   $("defaults-form").addEventListener("submit", (e) => e.preventDefault());
   $("reset-defaults").addEventListener("click", resetDefaults);
   $("clear-recent").addEventListener("click", clearRecent);
+  $("profile-select").addEventListener("change", selectProfile);
+  $("save-profile").addEventListener("click", saveProfile);
+  $("new-profile").addEventListener("click", newProfile);
+  $("delete-profile").addEventListener("click", deleteProfile);
+  $("export-profiles").addEventListener("click", exportProfiles);
+  $("import-profiles").addEventListener("click", () => $("import-file").click());
+  $("import-file").addEventListener("change", () => {
+    const file = $("import-file").files[0];
+    $("import-file").value = "";
+    if (file) importProfiles(file);
+  });
 })();

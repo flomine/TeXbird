@@ -9,6 +9,7 @@ let previewGeneration = 0;
 let editingEquation = false;
 let macroCheckTimer = null;
 let customMacros = "";
+let macroState = { profiles: [], active: "" };
 let recentEquations = [];
 let userTemplates = [];
 
@@ -47,6 +48,11 @@ function opts() {
     sizePx: parseInt($("size").value, 10) || 16,
     scale: parseInt($("scale").value, 10) || 3,
   };
+}
+
+// Insertion et export ne sont possibles qu'avec un aperçu rendu.
+function setRenderReady(ready) {
+  for (const id of ["insert", "export-png", "export-svg"]) $(id).disabled = !ready;
 }
 
 function setStatus(msg, kind) {
@@ -186,20 +192,56 @@ async function rememberEquation(latex, display) {
   }
 }
 
+// --- Profils de macros ------------------------------------------------------
+
+function renderProfiles() {
+  $("macro-profile").replaceChildren(
+    ...macroState.profiles.map((p) => {
+      const option = document.createElement("option");
+      option.value = p.name;
+      option.textContent = p.name;
+      return option;
+    })
+  );
+  $("macro-profile").value = macroState.active;
+}
+
 async function loadCustomMacros() {
   try {
-    const stored = await messenger.storage.local.get("customMacros");
-    customMacros = typeof stored.customMacros === "string" ? stored.customMacros : "";
-    $("macro-definitions").value = customMacros;
+    macroState = await loadMacroProfiles();
   } catch (e) {
     setMacroStatus(message("macroSaveFailed", e), true);
+    return;
   }
+  customMacros = activeDefinitions(macroState);
+  $("macro-definitions").value = customMacros;
+  renderProfiles();
 }
 
 function setMacroStatus(msg, isError = false) {
   const el = $("macro-status");
   el.textContent = msg || "";
   el.classList.toggle("error", isError);
+}
+
+// Change de profil actif ; les modifications non enregistrées sont abandonnées.
+async function switchProfile() {
+  const profile = macroState.profiles.find((p) => p.name === $("macro-profile").value);
+  if (!profile) return;
+  try {
+    await saveMacroProfiles(macroState.profiles, profile.name);
+  } catch (e) {
+    $("macro-profile").value = macroState.active;
+    setMacroStatus(message("macroSaveFailed", e), true);
+    return;
+  }
+  macroState.active = profile.name;
+  $("macro-definitions").value = profile.definitions;
+  setMacroStatus("");
+  customMacros = profile.definitions;
+  if (mjReady && customMacros && !reportMacroErrors(customMacros)) customMacros = "";
+  else $("macro-definitions").setAttribute("aria-invalid", "false");
+  updatePreview();
 }
 
 async function saveCustomMacros() {
@@ -212,78 +254,18 @@ async function saveCustomMacros() {
   }
   if (!reportMacroErrors(definitions)) return;
   const updatedMacros = definitions.trim();
+  const profiles = macroState.profiles.map((p) =>
+    p.name === macroState.active ? { ...p, definitions: updatedMacros } : p
+  );
   try {
-    await messenger.storage.local.set({ customMacros: updatedMacros });
+    await saveMacroProfiles(profiles, macroState.active);
+    macroState.profiles = profiles;
     customMacros = updatedMacros;
     await updatePreview();
     setMacroStatus(message("macrosSaved"));
   } catch (e) {
     setMacroStatus(message("macroSaveFailed", e), true);
   }
-}
-
-// --- Validation des macros -----------------------------------------------
-
-// MathJax 3 garde les \newcommand, \def, etc. d'un rendu à l'autre et
-// texReset() ne les efface pas : on vide ces tables avant chaque rendu.
-function clearDefinedMacros() {
-  const { handlers } = MathJax.startup.document.inputJax[0].parseOptions;
-  for (const name of ["new-Command", "new-Delimiter", "new-Environment"]) {
-    handlers.retrieve(name)?.map.clear();
-  }
-}
-
-// Rend `source` seul et renvoie "" s'il ne contient que des définitions
-// (aucune sortie visible), sinon un message d'erreur.
-function definitionError(source) {
-  clearDefinedMacros();
-  MathJax.texReset();
-  let mml;
-  try {
-    mml = MathJax.tex2mml(source);
-  } catch (e) {
-    return e.message || String(e);
-  }
-  const math = new DOMParser().parseFromString(mml, "application/xml").documentElement;
-  const merror = math.getElementsByTagName("merror")[0];
-  if (merror) return merror.getAttribute("data-mjx-error") || merror.textContent;
-  const hasOutput =
-    math.textContent.trim() !== "" ||
-    [...math.getElementsByTagName("*")].some((el) => el.localName !== "mrow");
-  return hasOutput ? message("macroUnexpectedOutput") : "";
-}
-
-function braceDepth(line) {
-  let depth = 0;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === "\\") i++;
-    else if (ch === "%") break;
-    else if (ch === "{") depth++;
-    else if (ch === "}") depth--;
-  }
-  return depth;
-}
-
-// Renvoie null si tout est valide, sinon { line, error } avec la ligne où
-// commence la définition fautive. Une définition peut s'étendre sur plusieurs
-// lignes et utiliser les précédentes : on valide des préfixes cumulés, coupés
-// là où toutes les accolades sont refermées.
-function validateMacros(text) {
-  const lines = text.split(/\r?\n/);
-  let depth = 0;
-  let validLines = 0;
-  for (let i = 0; i < lines.length; i++) {
-    depth += braceDepth(lines[i]);
-    if (depth > 0) continue;
-    const error = definitionError(lines.slice(0, i + 1).join("\n"));
-    if (error) return { line: validLines + 1, error };
-    validLines = i + 1;
-    depth = 0;
-  }
-  if (validLines === lines.length) return null;
-  const error = definitionError(text);
-  return error ? { line: validLines + 1, error } : null;
 }
 
 // Affiche l'éventuelle erreur et renvoie true si les définitions sont valides.
@@ -323,7 +305,7 @@ async function updatePreview() {
   const prev = $("preview");
   prev.textContent = "";
   setStatus("");
-  $("insert").disabled = true;
+  setRenderReady(false);
   if (!/^#[0-9a-f]{6}$/i.test(color)) {
     setStatus(message("invalidColor"));
     return;
@@ -363,7 +345,7 @@ async function updatePreview() {
   if (svg.querySelector('[data-mml-node="merror"]')) {
     setStatus(message("syntaxWarning"), "info");
   }
-  $("insert").disabled = false;
+  setRenderReady(true);
 }
 
 function schedulePreview() {
@@ -382,16 +364,26 @@ function loadImage(src) {
   });
 }
 
-async function svgToPng(svg, color, scale, cssW, cssH) {
+// SVG autonome : dimensions en px et couleur écrite en dur (une image SVG
+// n'hérite pas du currentColor de son ancien conteneur HTML).
+function standaloneSvg(svg, color, cssW, cssH, title) {
   const clone = svg.cloneNode(true);
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", cssW + "px");
   clone.setAttribute("height", cssH + "px");
-  // SVG images may not inherit currentColor from their former HTML container.
   clone.style.color = color;
+  clone.style.verticalAlign = "";
   applySvgColor(clone, color);
+  if (title) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    el.textContent = title;
+    clone.prepend(el);
+  }
+  return new XMLSerializer().serializeToString(clone);
+}
 
-  const xml = new XMLSerializer().serializeToString(clone);
+async function svgToPng(svg, color, scale, cssW, cssH) {
+  const xml = standaloneSvg(svg, color, cssW, cssH);
   const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   try {
@@ -405,6 +397,37 @@ async function svgToPng(svg, color, scale, cssW, cssH) {
     return canvas.toDataURL("image/png");
   } finally {
     URL.revokeObjectURL(url);
+  }
+}
+
+function previewSize(svg) {
+  const rect = svg.getBoundingClientRect();
+  return {
+    rect,
+    cssW: Math.max(1, Math.round(rect.width)),
+    cssH: Math.max(1, Math.round(rect.height)),
+  };
+}
+
+// --- Export en fichier ----------------------------------------------------
+
+async function exportEquation(format) {
+  const svg = $("preview").querySelector("svg");
+  if (!svg || $(`export-${format}`).disabled) return;
+  const { latex, color, scale } = opts();
+  const { cssW, cssH } = previewSize(svg);
+  try {
+    const url = format === "png"
+      ? await svgToPng(svg, color, scale, cssW, cssH)
+      : textToDataUrl(
+        '<?xml version="1.0" encoding="UTF-8"?>\n' + standaloneSvg(svg, color, cssW, cssH, latex),
+        "image/svg+xml"
+      );
+    // La boîte « Enregistrer sous » peut fermer le popup avant la réponse.
+    const result = await texbirdSaveFile(url, `equation.${format}`);
+    if (result.ok) setStatus(message("fileSaved"), "info");
+  } catch (e) {
+    setStatus(message("exportFailed", e.message || e));
   }
 }
 
@@ -503,9 +526,7 @@ async function doInsert() {
   const svg = $("preview").querySelector("svg");
   if (!svg) return;
 
-  const rect = svg.getBoundingClientRect();
-  const cssW = Math.max(1, Math.round(rect.width));
-  const cssH = Math.max(1, Math.round(rect.height));
+  const { rect, cssW, cssH } = previewSize(svg);
 
   $("insert").disabled = true;
   setStatus(message("generatingImage"), "info");
@@ -561,14 +582,19 @@ for (const el of document.querySelectorAll(
   el.addEventListener("change", updatePreview);
 }
 $("insert").addEventListener("click", doInsert);
+$("export-png").addEventListener("click", () => exportEquation("png"));
+$("export-svg").addEventListener("click", () => exportEquation("svg"));
+$("macro-profile").addEventListener("change", switchProfile);
 $("recent").addEventListener("change", useRecent);
 $("templates").addEventListener("change", useTemplate);
 $("save-template").addEventListener("click", saveTemplate);
-$("open-options").addEventListener("click", async (e) => {
-  e.preventDefault();
-  await messenger.runtime.openOptionsPage();
-  window.close();
-});
+for (const id of ["open-options", "manage-profiles"]) {
+  $(id).addEventListener("click", async (e) => {
+    e.preventDefault();
+    await messenger.runtime.openOptionsPage();
+    window.close();
+  });
+}
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
     e.preventDefault();

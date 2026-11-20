@@ -46,6 +46,36 @@
     </section>
 
     <section>
+      <h2 data-i18n="macroProfilesHeading">Macro profiles</h2>
+      <p class="help" data-i18n="macroProfilesHelp">Each profile has its own TeX definitions. The active profile is used in the TeXbird popup.</p>
+      <div class="profile-bar">
+        <label for="profile-select" data-i18n="activeProfile">Active profile</label>
+        <select id="profile-select"></select>
+        <button id="new-profile" type="button" data-i18n="newProfile">New</button>
+        <button id="delete-profile" type="button" data-i18n="deleteProfile">Delete</button>
+      </div>
+      <div class="grid profile-fields">
+        <label for="profile-name" data-i18n="profileName">Name</label>
+        <input type="text" id="profile-name" maxlength="40" spellcheck="false" autocomplete="off">
+      </div>
+      <label class="field-label" for="profile-definitions" data-i18n="macroDefinitions">TeX definitions</label>
+      <textarea id="profile-definitions" rows="6" spellcheck="false"
+        placeholder="\newcommand{\RR}{\mathbb{R}}&#10;\newcommand{\abs}[1]{\left|#1\right|}"></textarea>
+      <div class="actions">
+        <span id="profile-status" class="status" aria-live="polite"></span>
+        <button id="save-profile" type="button" data-i18n="saveProfile">Save profile</button>
+      </div>
+      <div class="actions">
+        <span class="help" data-i18n="profilesFileHelp">Move profiles to another computer, or share them, as a JSON file.</span>
+        <span class="button-group">
+          <button id="import-profiles" type="button" data-i18n="importProfiles">Import…</button>
+          <button id="export-profiles" type="button" data-i18n="exportProfiles">Export…</button>
+        </span>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+
+    <section>
       <h2 data-i18n="recentEquations">Recent</h2>
       <p class="help" data-i18n="recentHelp">The last equations you inserted, stored on this device only.</p>
       <div class="actions">
@@ -60,7 +90,11 @@
     </section>
   </main>
 
+  <script src="../common/mj-config.js"></script>
+  <script src="../mathjax/tex-svg.js"></script>
   <script src="../common/settings.js"></script>
+  <script src="../common/macros.js"></script>
+  <script src="../common/files.js"></script>
   <script src="options.js"></script>
 </body>
 </html>
