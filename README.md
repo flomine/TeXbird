@@ -96,7 +96,7 @@ with invalid definitions are skipped.
 - Fallback: if the compose script isn't present (window opened too early), the
   popup appends the image to the end of the body via `compose.setComposeDetails`.
 
-## Known limitations (v0.3)
+## Known limitations (v0.4)
 
 - **Windows opened before installation**: reopen a compose window for cursor
   insertion (the fallback still works).
@@ -111,12 +111,12 @@ with invalid definitions are skipped.
 - Precise baseline alignment for inline mode.
 - Thunderbird 128+ support.
 
-### 0.3 — Everyday use (current)
+### 0.3 — Everyday use
 - Context menu + global keyboard shortcut.
 - Options page for default mode, color, size, and resolution.
 - Quick insertion of recent equations and reusable templates.
 
-### 0.4 — Macros & export
+### 0.4 — Macros & export (current)
 - Named macro profiles with JSON import and export.
 - Export rendered equations as PNG or SVG files.
 
