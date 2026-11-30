@@ -28,6 +28,7 @@
       placeholder="\frac{\partial u}{\partial t} + (u\cdot\nabla)u = -\frac{1}{\rho}\nabla p + \nu\nabla^2 u"></textarea>
 
     <div id="preview" class="preview" aria-live="polite"></div>
+    <div id="image-info" class="image-info" aria-live="polite"></div>
 
     <div class="controls">
       <div class="row">
@@ -64,6 +65,17 @@
             <option value="4">×4</option>
           </select>
         </label>
+      </div>
+      <div class="row">
+        <label class="inline-field" title="Use the size and color of the text at the cursor (inline equations)"
+          data-i18n-title="matchTextTitle">
+          <input type="checkbox" id="match-text" disabled><span data-i18n="matchText">Match text</span>
+        </label>
+        <span class="inline-field" title="Fill behind the equation, so it stays readable on a dark theme"
+          data-i18n-title="backgroundTitle">
+          <label class="inline-field"><input type="checkbox" id="use-background"><span data-i18n="background">Background</span></label>
+          <input type="color" id="background" value="#ffffff" disabled aria-label="Background" data-i18n-aria-label="background">
+        </span>
       </div>
     </div>
 

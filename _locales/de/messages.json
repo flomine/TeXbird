@@ -32,7 +32,6 @@
   "syntaxWarning": { "message": "Die LaTeX-Syntax ist möglicherweise fehlerhaft. Prüfen Sie die Vorschau." },
   "plainTextMessage": { "message": "Diese Nachricht ist im Nur-Text-Format. Wechseln Sie zu HTML, um ein Bild einzufügen." },
   "svgImageUnreadable": { "message": "SVG-Bild konnte nicht gelesen werden" },
-  "generatingImage": { "message": "Bild wird erstellt…" },
   "generationFailure": { "message": "Bild konnte nicht erstellt werden: $1" },
   "insertFailure": { "message": "Einfügen in die Nachricht nicht möglich." },
   "contextMenuTitle": { "message": "LaTeX-Formel einfügen oder bearbeiten…" },
@@ -85,5 +84,13 @@
   "importInvalidFile": { "message": "Diese Datei ist kein Export von TeXbird-Makroprofilen." },
   "profilesImported": { "message": "Importierte Profile: $1." },
   "profilesSkipped": { "message": "Wegen Fehlern übersprungen: $1." },
-  "macroUnsavedChanges": { "message": "Speichern Sie Ihre Änderungen, bevor Sie das Profil wechseln." }
+  "macroUnsavedChanges": { "message": "Speichern Sie Ihre Änderungen, bevor Sie das Profil wechseln." },
+  "background": { "message": "Hintergrund" },
+  "backgroundTitle": { "message": "Füllt den Hintergrund der Formel, damit sie bei dunklem Design lesbar bleibt" },
+  "backgroundHelp": { "message": "Hält Formeln lesbar, wenn der Empfänger ein dunkles Design verwendet." },
+  "matchText": { "message": "An Text anpassen" },
+  "matchTextTitle": { "message": "Größe und Farbe des Textes am Cursor übernehmen (Inline-Formeln)" },
+  "matchTextHelp": { "message": "Inline-Formeln übernehmen Größe und Farbe des Textes am Cursor." },
+  "imageInfo": { "message": "$1 × $2 px · $3 KB" },
+  "imageInfoTitle": { "message": "PNG-Datei: $1 × $2 Pixel" }
 }

@@ -31,6 +31,19 @@
           <option value="3">×3</option>
           <option value="4">×4</option>
         </select>
+
+        <label for="use-background" data-i18n="background">Background</label>
+        <span class="choices">
+          <input type="checkbox" id="use-background">
+          <input type="color" id="background" aria-label="Background" data-i18n-aria-label="background">
+          <span class="help" data-i18n="backgroundHelp">Keeps equations readable when the recipient uses a dark theme.</span>
+        </span>
+
+        <label for="match-text" data-i18n="matchText">Match text</label>
+        <span class="choices">
+          <input type="checkbox" id="match-text">
+          <span class="help" data-i18n="matchTextHelp">Inline equations take the size and color of the text at the cursor.</span>
+        </span>
       </form>
       <div class="actions">
         <span id="defaults-status" class="status" aria-live="polite"></span>

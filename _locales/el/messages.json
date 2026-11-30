@@ -32,7 +32,6 @@
   "syntaxWarning": { "message": "Η σύνταξη LaTeX ενδέχεται να μην είναι έγκυρη. Ελέγξτε την προεπισκόπηση." },
   "plainTextMessage": { "message": "Το μήνυμα είναι απλού κειμένου. Αλλάξτε το σε HTML για να εισαγάγετε εικόνα." },
   "svgImageUnreadable": { "message": "Δεν ήταν δυνατή η ανάγνωση της εικόνας SVG" },
-  "generatingImage": { "message": "Δημιουργία εικόνας…" },
   "generationFailure": { "message": "Αποτυχία δημιουργίας εικόνας: $1" },
   "insertFailure": { "message": "Δεν ήταν δυνατή η εισαγωγή στο μήνυμα." },
   "contextMenuTitle": { "message": "Εισαγωγή ή επεξεργασία εξίσωσης LaTeX…" },
@@ -85,5 +84,13 @@
   "importInvalidFile": { "message": "Αυτό το αρχείο δεν είναι εξαγωγή προφίλ μακροεντολών του TeXbird." },
   "profilesImported": { "message": "Εισήχθησαν προφίλ: $1." },
   "profilesSkipped": { "message": "Παραλείφθηκαν λόγω σφαλμάτων: $1." },
-  "macroUnsavedChanges": { "message": "Αποθηκεύστε τις αλλαγές σας πριν αλλάξετε προφίλ." }
+  "macroUnsavedChanges": { "message": "Αποθηκεύστε τις αλλαγές σας πριν αλλάξετε προφίλ." },
+  "background": { "message": "Φόντο" },
+  "backgroundTitle": { "message": "Γεμίζει το φόντο της εξίσωσης, ώστε να διαβάζεται και με σκούρο θέμα" },
+  "backgroundHelp": { "message": "Κρατά τις εξισώσεις ευανάγνωστες όταν ο παραλήπτης χρησιμοποιεί σκούρο θέμα." },
+  "matchText": { "message": "Ταίριασμα με κείμενο" },
+  "matchTextTitle": { "message": "Χρήση του μεγέθους και του χρώματος του κειμένου στον δρομέα (ενσωματωμένες εξισώσεις)" },
+  "matchTextHelp": { "message": "Οι ενσωματωμένες εξισώσεις παίρνουν το μέγεθος και το χρώμα του κειμένου στον δρομέα." },
+  "imageInfo": { "message": "$1 × $2 px · $3 KB" },
+  "imageInfoTitle": { "message": "Αρχείο PNG: $1 × $2 εικονοστοιχεία" }
 }

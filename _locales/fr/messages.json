@@ -32,7 +32,6 @@
   "syntaxWarning": { "message": "La syntaxe LaTeX est peut-être incorrecte. Vérifiez l’aperçu." },
   "plainTextMessage": { "message": "Ce message est en texte brut. Passez-le au format HTML pour insérer une image." },
   "svgImageUnreadable": { "message": "L’image SVG est illisible" },
-  "generatingImage": { "message": "Génération de l’image…" },
   "generationFailure": { "message": "Échec de la génération de l’image : $1" },
   "insertFailure": { "message": "Impossible d’insérer dans le message." },
   "contextMenuTitle": { "message": "Insérer ou modifier une équation LaTeX…" },
@@ -85,5 +84,13 @@
   "importInvalidFile": { "message": "Ce fichier n’est pas un export de profils de macros TeXbird." },
   "profilesImported": { "message": "Profils importés : $1." },
   "profilesSkipped": { "message": "Ignorés à cause d’erreurs : $1." },
-  "macroUnsavedChanges": { "message": "Enregistrez vos modifications avant de changer de profil." }
+  "macroUnsavedChanges": { "message": "Enregistrez vos modifications avant de changer de profil." },
+  "background": { "message": "Fond" },
+  "backgroundTitle": { "message": "Remplit l'arrière-plan de l'équation, pour qu'elle reste lisible avec un thème sombre" },
+  "backgroundHelp": { "message": "Garde les équations lisibles quand le destinataire utilise un thème sombre." },
+  "matchText": { "message": "Assortir au texte" },
+  "matchTextTitle": { "message": "Reprendre la taille et la couleur du texte au curseur (équations en ligne)" },
+  "matchTextHelp": { "message": "Les équations en ligne reprennent la taille et la couleur du texte au curseur." },
+  "imageInfo": { "message": "$1 × $2 px · $3 Ko" },
+  "imageInfoTitle": { "message": "Fichier PNG : $1 × $2 pixels" }
 }

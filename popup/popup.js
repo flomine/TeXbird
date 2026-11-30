@@ -12,6 +12,12 @@ let customMacros = "";
 let macroState = { profiles: [], active: "" };
 let recentEquations = [];
 let userTemplates = [];
+// Taille et couleur du texte au curseur dans la fenêtre de composition.
+let caretStyle = null;
+// Taille et couleur choisies avant « Assortir au texte », rétablies ensuite.
+let manualStyle = null;
+// Dernière image générée pour l'aperçu, réutilisée par l'insertion et l'export.
+let rendered = null;
 
 function message(key, ...substitutions) {
   return messenger.i18n.getMessage(key, substitutions.map(String));
@@ -40,13 +46,18 @@ function localize() {
   }
 }
 
+function isDisplay() {
+  return document.querySelector('input[name="mode"]:checked').value === "display";
+}
+
 function opts() {
   return {
     latex: $("src").value,
-    display: document.querySelector('input[name="mode"]:checked').value === "display",
+    display: isDisplay(),
     color: $("color").value.trim(),
     sizePx: parseInt($("size").value, 10) || 16,
     scale: parseInt($("scale").value, 10) || 3,
+    background: $("use-background").checked ? $("background").value.toUpperCase() : null,
   };
 }
 
@@ -82,13 +93,54 @@ async function ensureMathJax() {
 function setMode(display) {
   const value = display ? "display" : "inline";
   document.querySelector(`input[name="mode"][value="${value}"]`).checked = true;
+  applyMatch();
 }
 
 function applyDefaults(defaults) {
-  setMode(defaults.mode === "display");
   $("color").value = defaults.color;
   $("size").value = defaults.size;
   $("scale").value = String(defaults.scale);
+  $("use-background").checked = Boolean(defaults.background);
+  $("background").value = (defaults.background || "#FFFFFF").toLowerCase();
+  $("background").disabled = !defaults.background;
+  $("match-text").checked = defaults.matchText;
+  setMode(defaults.mode === "display");
+  updateColorSwatches();
+}
+
+// --- Assortir une équation en ligne au texte qui l'entoure -----------------
+
+function readCaretStyle(style) {
+  const size = Math.round(Number(style?.fontSize));
+  const color = typeof style?.color === "string" && TEXBIRD_HEX_COLOR.test(style.color)
+    ? style.color.toUpperCase()
+    : null;
+  const result = {
+    size: size > 0 ? Math.min(TEXBIRD_SIZE_MAX, Math.max(TEXBIRD_SIZE_MIN, size)) : null,
+    color,
+  };
+  return result.size || result.color ? result : null;
+}
+
+// En mode en ligne avec « Assortir au texte », la taille et la couleur du
+// texte au curseur remplacent celles du popup, qui sont alors verrouillées.
+function applyMatch() {
+  const enabled = Boolean(caretStyle) && !isDisplay();
+  $("match-text").disabled = !enabled;
+  const style = enabled && $("match-text").checked ? caretStyle : null;
+  if (style && !manualStyle) {
+    manualStyle = { color: $("color").value, size: $("size").value };
+  } else if (!style && manualStyle) {
+    $("color").value = manualStyle.color;
+    $("size").value = manualStyle.size;
+    manualStyle = null;
+  }
+  if (style?.color) $("color").value = style.color;
+  if (style?.size) $("size").value = style.size;
+  const lockColor = Boolean(style?.color);
+  $("color").disabled = lockColor;
+  for (const swatch of document.querySelectorAll(".color-swatch")) swatch.disabled = lockColor;
+  $("size").disabled = Boolean(style?.size);
   updateColorSwatches();
 }
 
@@ -305,14 +357,19 @@ function applySvgColor(svg, color) {
 
 async function updatePreview() {
   clearTimeout(previewTimer);
+  previewTimer = null;
   // Un rendu plus récent a pu démarrer pendant l'attente de MathJax.
   const generation = ++previewGeneration;
-  const { latex, display, color, sizePx } = opts();
+  const settings = opts();
+  const { latex, display, color, sizePx, background } = settings;
   const prev = $("preview");
   prev.textContent = "";
+  prev.style.background = background || "";
+  rendered = null;
+  showImageInfo(null);
   setStatus("");
   setRenderReady(false);
-  if (!/^#[0-9a-f]{6}$/i.test(color)) {
+  if (!TEXBIRD_HEX_COLOR.test(color)) {
     setStatus(message("invalidColor"));
     return;
   }
@@ -351,7 +408,39 @@ async function updatePreview() {
   if (svg.querySelector('[data-mml-node="merror"]')) {
     setStatus(message("syntaxWarning"), "info");
   }
+
+  let image;
+  try {
+    image = await renderImage(svg, settings);
+  } catch (e) {
+    if (generation === previewGeneration) setStatus(message("generationFailure", e.message || e));
+    return;
+  }
+  if (generation !== previewGeneration) return;
+  rendered = image;
+  showImageInfo(image);
   setRenderReady(true);
+}
+
+// Dimensions affichées dans le message et poids du PNG, avant l'insertion.
+function showImageInfo(image) {
+  const el = $("image-info");
+  if (!image) {
+    el.textContent = "";
+    el.removeAttribute("title");
+    return;
+  }
+  const { box, png, scale } = image;
+  const kb = ((png.length - png.indexOf(",") - 1) * 3) / 4 / 1024;
+  const format = new Intl.NumberFormat(messenger.i18n.getUILanguage() || undefined, {
+    maximumFractionDigits: kb < 10 ? 1 : 0,
+  });
+  el.textContent = message("imageInfo", box.width, box.height, format.format(kb));
+  el.title = message(
+    "imageInfoTitle",
+    Math.max(1, Math.round(box.width * scale)),
+    Math.max(1, Math.round(box.height * scale))
+  );
 }
 
 function schedulePreview() {
@@ -370,63 +459,104 @@ function loadImage(src) {
   });
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Taille de l'image en px CSS. Avec un fond, une marge l'entoure pour que
+// l'équation ne touche pas les bords.
+function imageBox(svg, display, sizePx, background) {
+  const rect = svg.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width));
+  const h = Math.max(1, Math.round(rect.height));
+  const pad = background ? Math.max(1, Math.round(sizePx * (display ? 0.25 : 0.15))) : 0;
+  return { w, h, pad, background, rectHeight: rect.height, width: w + 2 * pad, height: h + 2 * pad };
+}
+
 // SVG autonome : dimensions en px et couleur écrite en dur (une image SVG
-// n'hérite pas du currentColor de son ancien conteneur HTML).
-function standaloneSvg(svg, color, cssW, cssH, title) {
+// n'hérite pas du currentColor de son ancien conteneur HTML). Avec un fond,
+// l'équation est imbriquée dans un SVG qui porte le rectangle de fond.
+function standaloneSvg(svg, color, box, title) {
   const clone = svg.cloneNode(true);
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  clone.setAttribute("width", cssW + "px");
-  clone.setAttribute("height", cssH + "px");
+  clone.setAttribute("width", box.w + "px");
+  clone.setAttribute("height", box.h + "px");
   clone.style.color = color;
   clone.style.verticalAlign = "";
   applySvgColor(clone, color);
-  if (title) {
-    const el = document.createElementNS("http://www.w3.org/2000/svg", "title");
-    el.textContent = title;
-    clone.prepend(el);
+  let root = clone;
+  if (box.background) {
+    root = document.createElementNS(SVG_NS, "svg");
+    root.setAttribute("width", box.width + "px");
+    root.setAttribute("height", box.height + "px");
+    root.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+    const rect = document.createElementNS(SVG_NS, "rect");
+    rect.setAttribute("width", box.width);
+    rect.setAttribute("height", box.height);
+    rect.setAttribute("fill", box.background);
+    clone.setAttribute("x", box.pad);
+    clone.setAttribute("y", box.pad);
+    root.append(rect, clone);
   }
-  return new XMLSerializer().serializeToString(clone);
+  root.setAttribute("xmlns", SVG_NS);
+  if (title) {
+    const el = document.createElementNS(SVG_NS, "title");
+    el.textContent = title;
+    root.prepend(el);
+  }
+  return new XMLSerializer().serializeToString(root);
 }
 
-async function svgToPng(svg, color, scale, cssW, cssH) {
-  const xml = standaloneSvg(svg, color, cssW, cssH);
+async function svgToPng(svg, color, scale, box) {
+  const xml = standaloneSvg(svg, color, box);
   const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   try {
     const img = await loadImage(url);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(cssW * scale));
-    canvas.height = Math.max(1, Math.round(cssH * scale));
+    canvas.width = Math.max(1, Math.round(box.width * scale));
+    canvas.height = Math.max(1, Math.round(box.height * scale));
     const ctx = canvas.getContext("2d");
     ctx.scale(scale, scale);
-    ctx.drawImage(img, 0, 0, cssW, cssH);
+    ctx.drawImage(img, 0, 0, box.width, box.height);
     return canvas.toDataURL("image/png");
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
-function previewSize(svg) {
-  const rect = svg.getBoundingClientRect();
+// En ligne, MathJax pose la ligne de base avec vertical-align en ex (négatif =
+// profondeur sous la ligne de base) ; on le convertit en px pour l'image, en
+// tenant compte de la marge du fond sous l'équation.
+function inlineVerticalAlign(svg, box) {
+  const offsetEx = parseFloat(svg.style.verticalAlign);
+  const heightEx = parseFloat(svg.getAttribute("height"));
+  if (!Number.isFinite(offsetEx) || !(heightEx > 0)) return "middle";
+  return Math.round((offsetEx * box.rectHeight) / heightEx - box.pad) + "px";
+}
+
+async function renderImage(svg, { latex, display, color, sizePx, scale, background }) {
+  const box = imageBox(svg, display, sizePx, background);
+  const png = await svgToPng(svg, color, scale, box);
   return {
-    rect,
-    cssW: Math.max(1, Math.round(rect.width)),
-    cssH: Math.max(1, Math.round(rect.height)),
+    svg,
+    latex,
+    display,
+    color,
+    scale,
+    box,
+    png,
+    vAlign: display ? "middle" : inlineVerticalAlign(svg, box),
   };
 }
 
 // --- Export en fichier ----------------------------------------------------
 
 async function exportEquation(format) {
-  const svg = $("preview").querySelector("svg");
-  if (!svg || $(`export-${format}`).disabled) return;
-  const { latex, color, scale } = opts();
-  const { cssW, cssH } = previewSize(svg);
+  if (!rendered || $(`export-${format}`).disabled) return;
+  const { svg, latex, color, box, png } = rendered;
   try {
     const url = format === "png"
-      ? await svgToPng(svg, color, scale, cssW, cssH)
+      ? png
       : textToDataUrl(
-        '<?xml version="1.0" encoding="UTF-8"?>\n' + standaloneSvg(svg, color, cssW, cssH, latex),
+        '<?xml version="1.0" encoding="UTF-8"?>\n' + standaloneSvg(svg, color, box, latex),
         "image/svg+xml"
       );
     // La boîte « Enregistrer sous » peut fermer le popup avant la réponse.
@@ -460,6 +590,8 @@ async function loadSelectedEquation() {
     const response = await messenger.tabs.sendMessage(tab.id, {
       type: "texbird-get-selected-equation",
     });
+    caretStyle = readCaretStyle(response?.textStyle);
+    applyMatch();
     if (response?.ok && typeof response.latex === "string") {
       editingEquation = true;
       $("src").value = response.latex;
@@ -498,11 +630,15 @@ async function insertIntoCompose(data) {
       setStatus(message("plainTextMessage"));
       return false;
     }
-    const imgHtml =
+    let imgHtml =
       `<img src="${data.src}" alt="${escapeHtml(data.alt)}" ` +
       `data-latex="${escapeHtml(data.latex)}" data-texbird="1" ` +
       `data-mode="${data.mode}" ` +
-      `width="${data.width}" height="${data.height}" style="vertical-align:middle">`;
+      `width="${data.width}" height="${data.height}" ` +
+      `style="vertical-align:${escapeHtml(data.vAlign)}">`;
+    if (data.mode === "display") {
+      imgHtml = `<div data-texbird-block="1" style="text-align:center">${imgHtml}</div>`;
+    }
     let body = details.body || "";
     if (/<\/body>/i.test(body)) {
       body = body.replace(/<\/body>/i, imgHtml + "</body>");
@@ -517,43 +653,21 @@ async function insertIntoCompose(data) {
   }
 }
 
-// En ligne, MathJax pose la ligne de base avec vertical-align en ex (négatif =
-// profondeur sous la ligne de base) ; on le convertit en px pour l'image.
-function inlineVerticalAlign(svg, rect) {
-  const offsetEx = parseFloat(svg.style.verticalAlign);
-  const heightEx = parseFloat(svg.getAttribute("height"));
-  if (!Number.isFinite(offsetEx) || !(heightEx > 0)) return "middle";
-  return Math.round((offsetEx * rect.height) / heightEx) + "px";
-}
-
 async function doInsert() {
-  if ($("insert").disabled) return;
-  const { latex, display, color, scale } = opts();
-  const svg = $("preview").querySelector("svg");
-  if (!svg) return;
-
-  const { rect, cssW, cssH } = previewSize(svg);
+  // Ctrl+Entrée pendant la frappe : on rend d'abord le texte en cours.
+  if (previewTimer) await updatePreview();
+  if ($("insert").disabled || !rendered) return;
+  const { latex, display, box, png, vAlign } = rendered;
 
   $("insert").disabled = true;
-  setStatus(message("generatingImage"), "info");
-
-  let png;
-  try {
-    png = await svgToPng(svg, color, scale, cssW, cssH);
-  } catch (e) {
-    setStatus(message("generationFailure", e));
-    $("insert").disabled = false;
-    return;
-  }
-
   const data = {
     src: png,
-    width: cssW,
-    height: cssH,
+    width: box.width,
+    height: box.height,
     alt: latex,
     latex,
     mode: display ? "display" : "inline",
-    vAlign: display ? "middle" : inlineVerticalAlign(svg, rect),
+    vAlign,
   };
 
   const ok = await insertIntoCompose(data);
@@ -571,6 +685,19 @@ async function doInsert() {
 $("src").addEventListener("input", schedulePreview);
 $("macro-definitions").addEventListener("input", scheduleMacroCheck);
 $("save-macros").addEventListener("click", saveCustomMacros);
+$("match-text").addEventListener("change", () => {
+  applyMatch();
+  updatePreview();
+});
+$("use-background").addEventListener("change", () => {
+  $("background").disabled = !$("use-background").checked;
+  updatePreview();
+});
+$("background").addEventListener("input", updatePreview);
+// Avant l'écouteur générique ci-dessous, qui relance l'aperçu.
+for (const radio of document.querySelectorAll('input[name="mode"]')) {
+  radio.addEventListener("change", applyMatch);
+}
 $("color").addEventListener("input", () => {
   updateColorSwatches();
   updatePreview();

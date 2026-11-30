@@ -32,7 +32,6 @@
   "syntaxWarning": { "message": "The LaTeX syntax may be invalid. Check the preview." },
   "plainTextMessage": { "message": "This message is plain text. Switch it to HTML to insert an image." },
   "svgImageUnreadable": { "message": "SVG image could not be read" },
-  "generatingImage": { "message": "Generating image…" },
   "generationFailure": { "message": "Image generation failed: $1" },
   "insertFailure": { "message": "Could not insert into the message." },
   "contextMenuTitle": { "message": "Insert or edit a LaTeX equation…" },
@@ -85,5 +84,13 @@
   "importInvalidFile": { "message": "This file is not a TeXbird macro profile export." },
   "profilesImported": { "message": "Profiles imported: $1." },
   "profilesSkipped": { "message": "Skipped because of errors: $1." },
-  "macroUnsavedChanges": { "message": "Save your changes before switching profile." }
+  "macroUnsavedChanges": { "message": "Save your changes before switching profile." },
+  "background": { "message": "Background" },
+  "backgroundTitle": { "message": "Fill behind the equation, so it stays readable on a dark theme" },
+  "backgroundHelp": { "message": "Keeps equations readable when the recipient uses a dark theme." },
+  "matchText": { "message": "Match text" },
+  "matchTextTitle": { "message": "Use the size and color of the text at the cursor (inline equations)" },
+  "matchTextHelp": { "message": "Inline equations take the size and color of the text at the cursor." },
+  "imageInfo": { "message": "$1 × $2 px · $3 KB" },
+  "imageInfoTitle": { "message": "PNG file: $1 × $2 pixels" }
 }

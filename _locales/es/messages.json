@@ -32,7 +32,6 @@
   "syntaxWarning": { "message": "La sintaxis LaTeX podría no ser válida. Comprueba la vista previa." },
   "plainTextMessage": { "message": "Este mensaje es de texto sin formato. Cámbialo a HTML para insertar una imagen." },
   "svgImageUnreadable": { "message": "No se pudo leer la imagen SVG" },
-  "generatingImage": { "message": "Generando imagen…" },
   "generationFailure": { "message": "No se pudo generar la imagen: $1" },
   "insertFailure": { "message": "No se pudo insertar en el mensaje." },
   "contextMenuTitle": { "message": "Insertar o editar una ecuación LaTeX…" },
@@ -85,5 +84,13 @@
   "importInvalidFile": { "message": "Este archivo no es una exportación de perfiles de macros de TeXbird." },
   "profilesImported": { "message": "Perfiles importados: $1." },
   "profilesSkipped": { "message": "Omitidos por errores: $1." },
-  "macroUnsavedChanges": { "message": "Guarda los cambios antes de cambiar de perfil." }
+  "macroUnsavedChanges": { "message": "Guarda los cambios antes de cambiar de perfil." },
+  "background": { "message": "Fondo" },
+  "backgroundTitle": { "message": "Rellena el fondo de la ecuación para que siga siendo legible con un tema oscuro" },
+  "backgroundHelp": { "message": "Mantiene las ecuaciones legibles cuando el destinatario usa un tema oscuro." },
+  "matchText": { "message": "Ajustar al texto" },
+  "matchTextTitle": { "message": "Usar el tamaño y el color del texto en el cursor (ecuaciones en línea)" },
+  "matchTextHelp": { "message": "Las ecuaciones en línea usan el tamaño y el color del texto en el cursor." },
+  "imageInfo": { "message": "$1 × $2 px · $3 KB" },
+  "imageInfoTitle": { "message": "Archivo PNG: $1 × $2 píxeles" }
 }

@@ -41,7 +41,9 @@ h2 { margin: 0 0 4px; font-size: 15px; }
   justify-items: start;
   gap: 8px 16px;
 }
-.choices { display: flex; gap: 16px; }
+.choices { display: flex; align-items: center; gap: 16px; }
+.choices .help { margin: 0; }
+input[type="color"]:disabled { opacity: 0.5; }
 
 input[type="number"], input[type="text"], textarea, select, button {
   padding: 4px 8px;

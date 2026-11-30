@@ -18,6 +18,9 @@ function localize() {
   for (const el of document.querySelectorAll("[data-i18n]")) {
     el.textContent = message(el.dataset.i18n);
   }
+  for (const el of document.querySelectorAll("[data-i18n-aria-label]")) {
+    el.setAttribute("aria-label", message(el.dataset.i18nAriaLabel));
+  }
 }
 
 function flash(id, text) {
@@ -33,6 +36,10 @@ function showDefaults(defaults) {
   $("color").value = defaults.color.toLowerCase();
   $("size").value = defaults.size;
   $("scale").value = String(defaults.scale);
+  $("use-background").checked = Boolean(defaults.background);
+  $("background").value = (defaults.background || "#FFFFFF").toLowerCase();
+  $("background").disabled = !defaults.background;
+  $("match-text").checked = defaults.matchText;
 }
 
 function readDefaults() {
@@ -41,10 +48,13 @@ function readDefaults() {
     color: $("color").value,
     size: $("size").value,
     scale: $("scale").value,
+    background: $("use-background").checked ? $("background").value : null,
+    matchText: $("match-text").checked,
   });
 }
 
 async function saveDefaults() {
+  $("background").disabled = !$("use-background").checked;
   if (!$("size").checkValidity()) return;
   try {
     await messenger.storage.local.set({ defaults: readDefaults() });

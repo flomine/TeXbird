@@ -99,6 +99,8 @@ select:focus-visible {
   justify-content: center;
 }
 
+.image-info { min-height: 14px; margin-top: -6px; font-size: 11px; color: var(--muted); text-align: right; }
+
 .controls { display: flex; flex-direction: column; gap: 8px; }
 .row { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
 
@@ -155,6 +157,17 @@ textarea#macro-definitions[aria-invalid="true"] { border-color: var(--danger); }
   background: var(--field-bg);
   color: var(--fg);
 }
+.inline-field input[type="checkbox"] { margin: 0; }
+.inline-field input[type="color"] {
+  width: 34px;
+  height: 22px;
+  padding: 0 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field-bg);
+}
+.inline-field:has(input:disabled) > span,
+.inline-field input:disabled { opacity: 0.6; }
 .color-control { display: flex; align-items: center; gap: 8px; }
 .color-swatches {
   display: grid;
@@ -170,6 +183,7 @@ textarea#macro-definitions[aria-invalid="true"] { border-color: var(--danger); }
   background: var(--swatch-color);
   cursor: pointer;
 }
+.color-swatch:disabled { opacity: 0.4; cursor: default; }
 .color-swatch[aria-pressed="true"] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
