@@ -84,5 +84,6 @@
   "exportProfiles": { "message": "Εξαγωγή…" },
   "importInvalidFile": { "message": "Αυτό το αρχείο δεν είναι εξαγωγή προφίλ μακροεντολών του TeXbird." },
   "profilesImported": { "message": "Εισήχθησαν προφίλ: $1." },
-  "profilesSkipped": { "message": "Παραλείφθηκαν λόγω σφαλμάτων: $1." }
+  "profilesSkipped": { "message": "Παραλείφθηκαν λόγω σφαλμάτων: $1." },
+  "macroUnsavedChanges": { "message": "Αποθηκεύστε τις αλλαγές σας πριν αλλάξετε προφίλ." }
 }

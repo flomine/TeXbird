@@ -14,7 +14,7 @@ function textToDataUrl(text, mime) {
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
-// Résout { ok: true } une fois le fichier choisi, { canceled: true } si
+// Résout { ok: true } une fois le fichier enregistré, { canceled: true } si
 // l'utilisateur annule ; lève une erreur sinon.
 async function texbirdSaveFile(url, filename) {
   const response = await messenger.runtime.sendMessage({

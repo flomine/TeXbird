@@ -84,5 +84,6 @@
   "exportProfiles": { "message": "Exportieren…" },
   "importInvalidFile": { "message": "Diese Datei ist kein Export von TeXbird-Makroprofilen." },
   "profilesImported": { "message": "Importierte Profile: $1." },
-  "profilesSkipped": { "message": "Wegen Fehlern übersprungen: $1." }
+  "profilesSkipped": { "message": "Wegen Fehlern übersprungen: $1." },
+  "macroUnsavedChanges": { "message": "Speichern Sie Ihre Änderungen, bevor Sie das Profil wechseln." }
 }

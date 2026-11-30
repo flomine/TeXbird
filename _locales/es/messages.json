@@ -84,5 +84,6 @@
   "exportProfiles": { "message": "Exportar…" },
   "importInvalidFile": { "message": "Este archivo no es una exportación de perfiles de macros de TeXbird." },
   "profilesImported": { "message": "Perfiles importados: $1." },
-  "profilesSkipped": { "message": "Omitidos por errores: $1." }
+  "profilesSkipped": { "message": "Omitidos por errores: $1." },
+  "macroUnsavedChanges": { "message": "Guarda los cambios antes de cambiar de perfil." }
 }

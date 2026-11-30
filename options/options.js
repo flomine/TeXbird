@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 let templates = [];
 let statusTimer = null;
 let macroState = { profiles: [], active: "" };
+let shownProfile = ""; // profil affiché dans le formulaire
 let deleteConfirmTimer = null;
 
 function message(key, ...substitutions) {
@@ -101,7 +102,22 @@ function setProfileStatus(text, isError = false) {
 }
 
 function currentProfile() {
-  return macroState.profiles.find((p) => p.name === macroState.active);
+  return macroState.profiles.find((p) => p.name === shownProfile);
+}
+
+// Le formulaire contient-il des modifications non enregistrées ?
+function profileFormDirty() {
+  const profile = currentProfile();
+  if (!profile) return false;
+  return normalizeProfileName($("profile-name").value) !== profile.name ||
+    $("profile-definitions").value.trim() !== profile.definitions;
+}
+
+function refuseIfDirty() {
+  if (!profileFormDirty()) return false;
+  $("profile-select").value = shownProfile;
+  setProfileStatus(message("macroUnsavedChanges"), true);
+  return true;
 }
 
 function renderProfiles() {
@@ -114,6 +130,7 @@ function renderProfiles() {
     })
   );
   $("profile-select").value = macroState.active;
+  shownProfile = macroState.active;
   const profile = currentProfile();
   $("profile-name").value = profile?.name ?? "";
   $("profile-definitions").value = profile?.definitions ?? "";
@@ -144,6 +161,7 @@ async function commitProfiles(profiles, active) {
 }
 
 async function selectProfile() {
+  if (refuseIfDirty()) return;
   if (await commitProfiles(macroState.profiles, $("profile-select").value)) setProfileStatus("");
 }
 
@@ -162,7 +180,7 @@ async function saveProfile() {
   const definitions = $("profile-definitions").value.trim();
   let nameError = "";
   if (!isValidProfileName(name)) nameError = message("profileNameInvalid");
-  else if (macroState.profiles.some((p) => p.name !== macroState.active && sameProfileName(p.name, name))) {
+  else if (macroState.profiles.some((p) => p.name !== shownProfile && sameProfileName(p.name, name))) {
     nameError = message("profileNameTaken");
   }
   $("profile-name").setAttribute("aria-invalid", String(Boolean(nameError)));
@@ -177,14 +195,15 @@ async function saveProfile() {
     setProfileStatus(message("macroInvalid", invalid.line, invalid.error), true);
     return;
   }
-  const profiles = macroState.profiles.map((p) =>
-    p.name === macroState.active ? { name, definitions } : p
-  );
+  // Le profil affiché a pu être supprimé depuis le popup : on le recrée.
+  const profiles = currentProfile()
+    ? macroState.profiles.map((p) => (p.name === shownProfile ? { name, definitions } : p))
+    : [...macroState.profiles, { name, definitions }];
   if (await commitProfiles(profiles, name)) setProfileStatus(message("profileSaved"));
 }
 
 async function newProfile() {
-  if (macroState.profiles.length >= TEXBIRD_MAX_PROFILES) return;
+  if (macroState.profiles.length >= TEXBIRD_MAX_PROFILES || refuseIfDirty()) return;
   let n = macroState.profiles.length + 1;
   while (macroState.profiles.some((p) => sameProfileName(p.name, message("profileNumbered", n)))) n++;
   const name = message("profileNumbered", n);
@@ -204,7 +223,8 @@ async function deleteProfile() {
     deleteConfirmTimer = setTimeout(resetDeleteButton, 4000);
     return;
   }
-  const profiles = macroState.profiles.filter((p) => p.name !== macroState.active);
+  const profiles = macroState.profiles.filter((p) => p.name !== shownProfile);
+  if (profiles.length === 0) return;
   if (await commitProfiles(profiles, profiles[0].name)) setProfileStatus("");
 }
 
@@ -253,6 +273,21 @@ async function importProfiles(file) {
   const report = [message("profilesImported", imported)];
   if (skipped.length) report.push(message("profilesSkipped", skipped.join(", ")));
   setProfileStatus(report.join(" "), skipped.length > 0);
+}
+
+// Profils modifiés ailleurs (popup ouvert en même temps) : on recharge, sauf
+// si le formulaire contient des modifications, qu'on laisse en place.
+async function reloadProfiles() {
+  let state;
+  try {
+    state = await loadMacroProfiles();
+  } catch (e) {
+    return;
+  }
+  if (JSON.stringify(state) === JSON.stringify(macroState)) return;
+  const dirty = profileFormDirty();
+  macroState = state;
+  if (!dirty) renderProfiles();
 }
 
 // --- Historique -------------------------------------------------------------
@@ -307,12 +342,19 @@ async function showShortcut() {
   $("defaults-form").addEventListener("submit", (e) => e.preventDefault());
   $("reset-defaults").addEventListener("click", resetDefaults);
   $("clear-recent").addEventListener("click", clearRecent);
+  messenger.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && ("macroProfiles" in changes || "activeMacroProfile" in changes)) {
+      reloadProfiles();
+    }
+  });
   $("profile-select").addEventListener("change", selectProfile);
   $("save-profile").addEventListener("click", saveProfile);
   $("new-profile").addEventListener("click", newProfile);
   $("delete-profile").addEventListener("click", deleteProfile);
   $("export-profiles").addEventListener("click", exportProfiles);
-  $("import-profiles").addEventListener("click", () => $("import-file").click());
+  $("import-profiles").addEventListener("click", () => {
+    if (!refuseIfDirty()) $("import-file").click();
+  });
   $("import-file").addEventListener("change", () => {
     const file = $("import-file").files[0];
     $("import-file").value = "";

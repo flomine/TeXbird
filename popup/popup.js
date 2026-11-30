@@ -224,10 +224,16 @@ function setMacroStatus(msg, isError = false) {
   el.classList.toggle("error", isError);
 }
 
-// Change de profil actif ; les modifications non enregistrées sont abandonnées.
+// Refuse de changer de profil tant que les définitions affichées n'ont pas été
+// enregistrées, pour ne pas les perdre.
 async function switchProfile() {
   const profile = macroState.profiles.find((p) => p.name === $("macro-profile").value);
   if (!profile) return;
+  if ($("macro-definitions").value.trim() !== activeDefinitions(macroState)) {
+    $("macro-profile").value = macroState.active;
+    setMacroStatus(message("macroUnsavedChanges"), true);
+    return;
+  }
   try {
     await saveMacroProfiles(macroState.profiles, profile.name);
   } catch (e) {
