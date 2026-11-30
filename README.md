@@ -13,9 +13,13 @@ copy of MathJax: no LaTeX installation, no external process, no Experiment API.
 
 ## Features
 
-- **Display** (block) or **inline** math, inline equations aligned on the
-  text baseline.
-- Adjustable color, size and sharpness; live preview.
+- **Display** (block) or **inline** math: block equations are centered on
+  their own line, inline equations are aligned on the text baseline.
+- Adjustable color, size and sharpness; live preview with the size of the
+  image to insert.
+- Inline equations can match the size and color of the surrounding text.
+- Optional background color, so equations stay readable when the recipient
+  uses a dark theme.
 - High-resolution PNG inserted **at the cursor** in the message body.
 - Select a TeXbird equation, then open the TeXbird popup to edit its LaTeX
   source and replace it in place.
@@ -47,7 +51,16 @@ copy of MathJax: no LaTeX installation, no external process, no Experiment API.
 1. Click **√x** → the popup opens.
 2. Type your LaTeX (e.g. `\nabla\cdot\mathbf{u}=0`), set type, color, size,
    sharpness.
-3. **Insert** (or `Ctrl+Enter`). The image is dropped at the cursor.
+3. **Insert** (or `Ctrl+Enter`). The image is dropped at the cursor; a block
+   equation gets its own centered line.
+
+Below the preview, the popup shows the size the equation will have in the
+message and the weight of the PNG file. **Match text** (inline equations only)
+takes the size and color of the text at the cursor instead of the popup's
+settings. **Background** fills the image behind the equation with a color,
+with a small margin, so a black equation doesn't vanish when the recipient
+reads the message with a dark theme. Both can be turned on by default in the
+options.
 
 You can also right-click in the message body → **Insert or edit a LaTeX
 equation…**, or press **Alt+Shift+L**. Right-clicking an existing equation
@@ -84,7 +97,8 @@ with invalid definitions are skipped.
 
 - `popup/` — input + live preview. MathJax (`svg`, `fontCache: "none"`) produces a
   self-contained SVG (glyphs as paths), rasterized to PNG via `<canvas>`.
-- `options/` — options page (defaults, saved templates, history).
+- `options/` — options page (defaults, saved templates, macro profiles,
+  history).
 - `common/settings.js` — settings shared by the popup and the options page.
 - `common/macros.js` — macro profiles, JSON import/export and macro validation.
 - `common/files.js` — asks the background page to save a file.
@@ -92,11 +106,12 @@ with invalid definitions are skipped.
   and saves exported files (`downloads` API, with a *Save as* dialog).
 - `compose-script.js` — injected into every compose window by `background.js`
   (`scripting.compose.registerScripts`). Receives the image and inserts it at the
-  cursor.
+  cursor (block equations in a centered `<div>`), and reports the size and
+  color of the text at the cursor.
 - Fallback: if the compose script isn't present (window opened too early), the
   popup appends the image to the end of the body via `compose.setComposeDetails`.
 
-## Known limitations (v0.4)
+## Known limitations (v0.5)
 
 - **Windows opened before installation**: reopen a compose window for cursor
   insertion (the fallback still works).
@@ -116,11 +131,11 @@ with invalid definitions are skipped.
 - Options page for default mode, color, size, and resolution.
 - Quick insertion of recent equations and reusable templates.
 
-### 0.4 — Macros & export (current)
+### 0.4 — Macros & export
 - Named macro profiles with JSON import and export.
 - Export rendered equations as PNG or SVG files.
 
-### 0.5 — Better-looking emails
+### 0.5 — Better-looking emails (current)
 - Center block equations on their own line.
 - Optional background color, so equations stay readable when the recipient
   uses a dark theme.
