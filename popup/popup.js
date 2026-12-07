@@ -45,6 +45,9 @@ function localize() {
   for (const el of document.querySelectorAll("[data-i18n-title]")) {
     el.setAttribute("title", message(el.dataset.i18nTitle));
   }
+  for (const el of document.querySelectorAll("[data-i18n-placeholder]")) {
+    el.setAttribute("placeholder", message(el.dataset.i18nPlaceholder));
+  }
   $("version").textContent = message(
     "versionLabel",
     messenger.runtime.getManifest().version
@@ -81,7 +84,9 @@ function updateInsertLabels() {
   if (messageFormat === "plain-new") button = "switchToHtmlButton";
   if (confirmingErrors) button = editingEquation ? "replaceAnywayButton" : "insertAnywayButton";
   $("insert").textContent = message(button);
-  $("insert-hint").textContent = message(editingEquation ? "replaceHint" : "insertHint");
+  let hint = editingEquation ? "replaceHint" : "insertHint";
+  if (hasFields()) hint = "fieldHint";
+  $("insert-hint").textContent = message(hint);
 }
 
 function setStatus(msg, kind) {
@@ -211,12 +216,13 @@ function applyMatch() {
   updateColorSwatches("color");
 }
 
-function fillOptions(parent, values) {
+// Une option par entrée { name, latex } ; sans nom, la source sert de libellé.
+function fillOptions(parent, entries) {
   parent.replaceChildren(
-    ...values.map((latex, i) => {
+    ...entries.map(({ name, latex }, i) => {
       const option = document.createElement("option");
       option.value = String(i);
-      option.textContent = texbirdLabel(latex);
+      option.textContent = name || texbirdLabel(latex);
       option.title = latex;
       return option;
     })
@@ -226,16 +232,20 @@ function fillOptions(parent, values) {
 function renderRecent() {
   const select = $("recent");
   const placeholder = select.options[0];
-  fillOptions(select, recentEquations.map((e) => e.latex));
+  fillOptions(select, recentEquations.map((e) => ({ latex: e.latex })));
   select.prepend(placeholder);
   select.value = "";
   select.disabled = recentEquations.length === 0;
 }
 
 function renderTemplates() {
-  fillOptions($("user-templates"), userTemplates);
+  const plain = (t) => ({ name: t.name, latex: parseSnippet(t.latex).text });
+  fillOptions($("user-templates"), userTemplates.map(plain));
   $("user-templates").hidden = userTemplates.length === 0;
-  fillOptions($("builtin-templates"), TEXBIRD_BUILTIN_TEMPLATES);
+  fillOptions(
+    $("builtin-templates"),
+    TEXBIRD_BUILTIN_TEMPLATES.map((t) => plain({ name: message("template" + t.id), latex: t.latex }))
+  );
   $("templates").value = "";
 }
 
@@ -257,46 +267,84 @@ function useRecent() {
   const entry = recentEquations[Number($("recent").value)];
   $("recent").value = "";
   if (!entry) return;
-  $("src").value = entry.latex;
+  setSource(entry.latex);
+  keepDraft(entry.latex);
   setMode(entry.display);
   $("src").focus();
   updatePreview();
 }
 
-// Insère le modèle au curseur et place le curseur dans le premier « {} » vide.
+// Insère le modèle au curseur et sélectionne son premier champ.
 function useTemplate() {
   const select = $("templates");
   const option = select.selectedOptions[0];
   select.value = "";
   if (!option?.value) return;
   const group = option.parentElement.id === "user-templates" ? userTemplates : TEXBIRD_BUILTIN_TEMPLATES;
-  const snippet = group[Number(option.value)];
-  if (!snippet) return;
+  const template = group[Number(option.value)];
+  if (template) insertSnippet($("src").selectionStart, $("src").selectionEnd, template.latex);
+}
 
-  const src = $("src");
-  const start = src.selectionStart;
-  src.setRangeText(snippet, start, src.selectionEnd, "end");
-  const hole = snippet.indexOf("{}");
-  if (hole >= 0) src.setSelectionRange(start + hole + 1, start + hole + 1);
-  src.focus();
-  updatePreview();
+function toggleTemplateForm(show) {
+  $("template-form").hidden = !show;
+  $("save-template").setAttribute("aria-expanded", String(show));
+  $("template-name").value = "";
+  $(show ? "template-name" : "src").focus();
+}
+
+function askTemplateName() {
+  const show = $("template-form").hidden;
+  const latex = $("src").value.trim();
+  if (show && !latex) return;
+  if (show && [...userTemplates, ...TEXBIRD_BUILTIN_TEMPLATES].some((t) => parseSnippet(t.latex).text === latex)) {
+    setStatus(message("templateExists"), "info");
+    return;
+  }
+  toggleTemplateForm(show);
 }
 
 async function saveTemplate() {
   const latex = $("src").value.trim();
   if (!latex) return;
-  if (userTemplates.includes(latex) || TEXBIRD_BUILTIN_TEMPLATES.includes(latex)) {
-    setStatus(message("templateExists"), "info");
-    return;
-  }
-  const updated = [...userTemplates, latex];
   try {
+    // Relus : la page d'options a pu les modifier entre-temps.
+    const { templates } = await loadTexbirdSettings();
+    const updated = [...templates, { name: normalizeTemplateName($("template-name").value), latex }];
     await messenger.storage.local.set({ templates: updated });
     userTemplates = updated;
     renderTemplates();
+    toggleTemplateForm(false);
     setStatus(message("templateSaved"), "info");
   } catch (e) {
     setStatus(message("templateSaveFailed", e));
+  }
+}
+
+// --- Équation en cours ------------------------------------------------------
+//
+// Échap ou un clic ailleurs ferme le popup sans prévenir la page. La nouvelle
+// équation est gardée en mémoire, jamais sur le disque, et reprise à la
+// prochaine ouverture dans la même fenêtre de rédaction.
+
+async function keepDraft(latex) {
+  if (editingEquation) return;
+  try {
+    const tab = await getComposeTab();
+    if (tab && latex.trim()) await messenger.storage.session.set({ draft: { tabId: tab.id, latex } });
+    else await messenger.storage.session.remove("draft");
+  } catch (e) {
+    console.error("TeXbird : équation en cours non gardée", e);
+  }
+}
+
+async function restoreDraft() {
+  if (editingEquation) return;
+  try {
+    const { draft } = await messenger.storage.session.get("draft");
+    const tab = await getComposeTab();
+    if (draft && draft.tabId === tab?.id) setSource(draft.latex);
+  } catch (e) {
+    console.error("TeXbird : équation en cours illisible", e);
   }
 }
 
@@ -734,7 +782,7 @@ async function loadSelectedEquation() {
     const equation = response?.equation;
     if (typeof equation?.latex === "string") {
       editingEquation = true;
-      $("src").value = equation.latex;
+      setSource(equation.latex);
       const style = sanitizeEquationStyle(equation);
       const mode = ["display", "inline"].includes(equation.mode) ? equation.mode : null;
       if (style) applyDefaults({ ...style, mode: mode ?? (isDisplay() ? "display" : "inline") });
@@ -831,6 +879,7 @@ async function doInsert() {
   if (messageFormat === "plain-new") await rememberEquation(image.latex, image.display);
   if (await insertIntoCompose(image)) {
     if (messageFormat !== "plain-new") await rememberEquation(image.latex, image.display);
+    await keepDraft("");
     window.close();
   } else {
     setStatus(message("insertFailure"));
@@ -897,7 +946,12 @@ async function restyleAll() {
 
 // --- Écouteurs ------------------------------------------------------------
 
-$("src").addEventListener("input", schedulePreview);
+$("src").addEventListener("input", () => {
+  keepDraft($("src").value);
+  schedulePreview();
+});
+editor.getMacros = () => customMacros;
+editor.onFieldsChange = updateInsertLabels;
 $("macro-definitions").addEventListener("input", scheduleMacroCheck);
 $("save-macros").addEventListener("click", saveCustomMacros);
 $("match-text").addEventListener("change", () => {
@@ -940,7 +994,11 @@ $("export-svg").addEventListener("click", () => exportEquation("svg"));
 $("macro-profile").addEventListener("change", switchProfile);
 $("recent").addEventListener("change", useRecent);
 $("templates").addEventListener("change", useTemplate);
-$("save-template").addEventListener("click", saveTemplate);
+$("save-template").addEventListener("click", askTemplateName);
+$("template-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  saveTemplate();
+});
 for (const id of ["open-options", "manage-profiles"]) {
   $(id).addEventListener("click", async (e) => {
     e.preventDefault();
@@ -959,10 +1017,12 @@ document.addEventListener("keydown", (e) => {
 // Démarrage (le script est en fin de body : le DOM est prêt).
 (async () => {
   localize();
+  setupPalette((id) => message("symbols" + id));
   await loadSettings();
   await loadCustomMacros();
   await loadMessageFormat();
   await loadSelectedEquation();
+  await restoreDraft();
   updateInsertLabels();
   $("src").focus();
   setStatus(message("mathjaxLoading"), "info");

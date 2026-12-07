@@ -20,12 +20,26 @@
           <optgroup id="user-templates" label="My templates" data-i18n-label="userTemplates" hidden></optgroup>
           <optgroup id="builtin-templates" label="Built-in" data-i18n-label="builtinTemplates"></optgroup>
         </select>
-        <button id="save-template" type="button" class="icon-button" title="Save as template"
+        <button id="save-template" type="button" class="icon-button" title="Save as template" aria-expanded="false" aria-controls="template-form"
           aria-label="Save as template" data-i18n-title="saveTemplate" data-i18n-aria-label="saveTemplate">☆</button>
+        <button id="toggle-palette" type="button" class="icon-button" title="Symbols" aria-expanded="false" aria-controls="palette"
+          aria-label="Symbols" data-i18n-title="symbols" data-i18n-aria-label="symbols">Ω</button>
       </div>
     </div>
-    <textarea id="src" spellcheck="false" rows="3"
-      placeholder="\frac{\partial u}{\partial t} + (u\cdot\nabla)u = -\frac{1}{\rho}\nabla p + \nu\nabla^2 u"></textarea>
+    <form id="template-form" class="template-form" hidden>
+      <input type="text" id="template-name" maxlength="60" autocomplete="off" placeholder="Template name (optional)"
+        aria-label="Template name (optional)" data-i18n-placeholder="templateName" data-i18n-aria-label="templateName">
+      <button type="submit" class="settings-button" data-i18n="saveTemplateButton">Save</button>
+    </form>
+    <div id="palette" class="palette" hidden>
+      <div id="palette-tabs" class="palette-tabs"></div>
+      <div id="palette-symbols" class="palette-symbols"></div>
+    </div>
+    <div class="editor">
+      <textarea id="src" spellcheck="false" rows="3" aria-autocomplete="list" aria-controls="completion"
+        placeholder="\frac{\partial u}{\partial t} + (u\cdot\nabla)u = -\frac{1}{\rho}\nabla p + \nu\nabla^2 u"></textarea>
+      <ul id="completion" class="completion" role="listbox" aria-label="LaTeX commands" data-i18n-aria-label="completionLabel" hidden></ul>
+    </div>
 
     <div id="preview" class="preview" aria-live="polite"></div>
     <div id="image-info" class="image-info" aria-live="polite"></div>
@@ -139,6 +153,8 @@
   <script src="../common/settings.js"></script>
   <script src="../common/macros.js"></script>
   <script src="../common/files.js"></script>
+  <script src="../common/latex.js"></script>
+  <script src="editor.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

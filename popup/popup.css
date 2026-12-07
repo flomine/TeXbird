@@ -310,3 +310,62 @@ mjx-assistive-mml {
 
 /* Rendu et mesure des équations restylées, hors de la vue */
 .offscreen { position: absolute; left: -10000px; top: 0; visibility: hidden; }
+
+/* Saisie : autocomplétion, palette et nom d'un nouveau modèle */
+.editor { position: relative; }
+.editor textarea { display: block; }
+.completion {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 2;
+  min-width: 220px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
+  list-style: none;
+}
+.completion li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.completion li:hover { background: var(--field-bg); }
+.completion li[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+.completion code { font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace; font-size: 12px; }
+
+.palette { display: flex; flex-direction: column; gap: 6px; }
+.palette-tabs { display: flex; gap: 4px; }
+.palette button {
+  padding: 2px 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--field-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.palette-tabs button { flex: 1; }
+.palette-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.palette-symbols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.palette button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.template-form { display: flex; gap: 6px; }
+.template-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+}

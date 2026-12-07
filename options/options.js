@@ -76,31 +76,59 @@ async function resetDefaults() {
 
 // --- Modèles ------------------------------------------------------------------
 
+function templateField(tag, label, value) {
+  const field = document.createElement(tag);
+  field.value = value;
+  field.spellcheck = false;
+  field.placeholder = label;
+  field.setAttribute("aria-label", label);
+  return field;
+}
+
 function renderTemplates() {
   $("no-templates").hidden = templates.length > 0;
   $("template-list").replaceChildren(
-    ...templates.map((latex, i) => {
+    ...templates.map((template, i) => {
       const item = document.createElement("li");
-      const code = document.createElement("code");
-      code.textContent = latex;
+      const name = templateField("input", message("templateName"), template.name);
+      name.type = "text";
+      name.maxLength = TEXBIRD_TEMPLATE_NAME_MAX;
+      const latex = templateField("textarea", message("templateSource"), template.latex);
+      latex.rows = Math.min(8, template.latex.split("\n").length);
+      for (const field of [name, latex]) {
+        field.addEventListener("change", () => editTemplate(i, name, latex));
+      }
       const remove = document.createElement("button");
       remove.type = "button";
       remove.textContent = message("deleteTemplate");
-      remove.addEventListener("click", () => deleteTemplate(i));
-      item.append(code, remove);
+      remove.addEventListener("click", () => saveTemplates(templates.filter((_, j) => j !== i)));
+      item.append(name, latex, remove);
       return item;
     })
   );
 }
 
-async function deleteTemplate(index) {
-  const updated = templates.filter((_, i) => i !== index);
+async function editTemplate(index, name, latex) {
+  const empty = !latex.value.trim();
+  latex.setAttribute("aria-invalid", String(empty));
+  if (empty) {
+    flash("templates-status", message("templateEmpty"));
+    return;
+  }
+  const edited = { name: normalizeTemplateName(name.value), latex: latex.value.trim() };
+  await saveTemplates(templates.map((t, i) => (i === index ? edited : t)), false);
+}
+
+// Après une simple modification, la liste n'est pas reconstruite : le champ où
+// l'utilisateur vient de passer garde le focus.
+async function saveTemplates(updated, render = true) {
   try {
     await messenger.storage.local.set({ templates: updated });
     templates = updated;
-    renderTemplates();
+    if (render) renderTemplates();
+    flash("templates-status", message("optionsSaved"));
   } catch (e) {
-    console.error("TeXbird : suppression du modèle impossible", e);
+    flash("templates-status", message("optionsSaveFailed", e));
   }
 }
 
@@ -355,6 +383,14 @@ async function showShortcut() {
   messenger.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && ("macroProfiles" in changes || "activeMacroProfile" in changes)) {
       reloadProfiles();
+    }
+    // Modèle ajouté depuis le popup.
+    if (area === "local" && "templates" in changes) {
+      const stored = sanitizeTemplates(changes.templates.newValue);
+      if (stored.length > templates.length) {
+        templates = stored;
+        renderTemplates();
+      }
     }
   });
   $("profile-select").addEventListener("change", selectProfile);

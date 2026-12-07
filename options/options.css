@@ -65,19 +65,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .status { color: var(--muted); font-size: 12px; }
 
 .item-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.item-list li { display: flex; align-items: center; gap: 8px; }
-.item-list code {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--field-bg);
-  font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
-  font-size: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
+.item-list li { display: flex; align-items: flex-start; gap: 8px; }
 
 /* Profils de macros */
 .profile-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -97,3 +85,7 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 .status.error { color: #d32f2f; }
 .button-group { display: flex; gap: 8px; flex-shrink: 0; }
 button:disabled { opacity: 0.5; cursor: default; }
+
+/* Modèles */
+.item-list input[type="text"] { width: 170px; flex-shrink: 0; }
+.item-list textarea { flex: 1; min-width: 0; }

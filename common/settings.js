@@ -17,20 +17,7 @@ const TEXBIRD_SCALES = [2, 3, 4];
 const TEXBIRD_SIZE_MIN = 8;
 const TEXBIRD_SIZE_MAX = 72;
 const TEXBIRD_MAX_RECENT = 10;
-
-// Modèles fournis d'office : le libellé affiché est la source elle-même.
-const TEXBIRD_BUILTIN_TEMPLATES = Object.freeze([
-  "\\frac{}{}",
-  "\\sqrt{}",
-  "\\sum_{i=1}^{n}",
-  "\\int_{a}^{b} f(x)\\,dx",
-  "\\lim_{x \\to \\infty}",
-  "\\binom{n}{k}",
-  "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
-  "\\begin{cases} x & \\text{if } x \\ge 0 \\\\ -x & \\text{otherwise} \\end{cases}",
-  "\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}",
-  "\\frac{\\partial f}{\\partial x}",
-]);
+const TEXBIRD_TEMPLATE_NAME_MAX = 60;
 
 const TEXBIRD_HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -64,9 +51,19 @@ function sanitizeRecent(value) {
     .slice(0, TEXBIRD_MAX_RECENT);
 }
 
+function normalizeTemplateName(name) {
+  return typeof name === "string"
+    ? name.replace(/\s+/g, " ").trim().slice(0, TEXBIRD_TEMPLATE_NAME_MAX)
+    : "";
+}
+
 function sanitizeTemplates(value) {
   if (!Array.isArray(value)) return [];
-  return value.filter((t) => typeof t === "string" && t.trim());
+  return value
+    // Jusqu'à la 0.7, un modèle était une simple chaîne, sans nom.
+    .map((t) => (typeof t === "string" ? { name: "", latex: t } : t))
+    .filter((t) => t && typeof t.latex === "string" && t.latex.trim())
+    .map((t) => ({ name: normalizeTemplateName(t.name), latex: t.latex }));
 }
 
 async function loadTexbirdSettings() {

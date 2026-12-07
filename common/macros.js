@@ -148,3 +148,26 @@ function validateMacros(text) {
   const error = definitionError(text);
   return error ? { line: validLines + 1, error } : null;
 }
+
+// --- Noms définis par des macros, pour l'autocomplétion -----------------------
+
+// Renvoie { macro, environment } : nom -> nombre d'arguments obligatoires.
+function definedNames(definitions) {
+  const names = { macro: new Map(), environment: new Map() };
+  const parameters = String.raw`\s*(?:\[(\d)\])?\s*(\[)?`;
+  const rules = [
+    ["macro", String.raw`\\(?:new|renew|provide)command\*?\s*\{?\s*\\([A-Za-z]+)\s*\}?` + parameters],
+    ["environment", String.raw`\\(?:re)?newenvironment\*?\s*\{([A-Za-z]+\*?)\}` + parameters],
+    ["macro", String.raw`\\DeclareMathOperator\*?\s*\{?\s*\\([A-Za-z]+)`],
+    ["macro", String.raw`\\let\s*\\([A-Za-z]+)`],
+  ];
+  for (const [kind, pattern] of rules) {
+    for (const [, name, count, optional] of definitions.matchAll(new RegExp(pattern, "g"))) {
+      names[kind].set(name, Math.max(0, Number(count ?? 0) - (count && optional ? 1 : 0)));
+    }
+  }
+  for (const [, name, args] of definitions.matchAll(/\\def\s*\\([A-Za-z]+)((?:#\d)*)/g)) {
+    names.macro.set(name, args.length / 2);
+  }
+  return names;
+}
