@@ -21,8 +21,14 @@ copy of MathJax: no LaTeX installation, no external process, no Experiment API.
 - Optional background color, so equations stay readable when the recipient
   uses a dark theme.
 - High-resolution PNG inserted **at the cursor** in the message body.
-- Select a TeXbird equation, then open the TeXbird popup to edit its LaTeX
-  source and replace it in place.
+- Select a TeXbird equation, then open the TeXbird popup to edit it in place:
+  its LaTeX source, type, color, size, resolution and background are restored,
+  including in saved drafts, replies and forwarded messages.
+- Insertions and edits can be undone with **Ctrl+Z**.
+- Apply a color and size to all the equations of a message at once.
+- LaTeX errors are reported, and inserting a faulty equation asks for
+  confirmation.
+- New plain-text messages can be reopened in HTML to insert an equation.
 - Open TeXbird from the compose toolbar, the message body's context menu, or
   the keyboard shortcut **Alt+Shift+L** (configurable).
 - Options page for the default type, color, size and resolution.
@@ -73,6 +79,17 @@ as a template. Defaults, saved templates and the history are managed from the
 **Options** link in the popup footer (or the add-on's preferences). Everything
 is stored locally.
 
+**Apply color and size to all equations** restyles every equation of the
+message with the popup's current color and size. Each one keeps its type,
+resolution and background. Equations in quoted or forwarded text, and those
+that don't render with the active macro profile, are left unchanged. Ctrl+Z
+undoes this one equation at a time.
+
+In a new plain-text message, **Insert in HTML** opens an HTML copy of the
+message (text, sender, recipients, subject, attachments) with the equation at
+the cursor, then closes the original. The `accountsRead` permission is used
+only to keep the same sender identity.
+
 **PNG** and **SVG** save the previewed equation to a file instead of inserting
 it (PNG uses the chosen resolution).
 
@@ -103,19 +120,30 @@ with invalid definitions are skipped.
 - `common/macros.js` — macro profiles, JSON import/export and macro validation.
 - `common/files.js` — asks the background page to save a file.
 - `background.js` — registers the compose script and the context menu entry,
-  and saves exported files (`downloads` API, with a *Save as* dialog).
+  saves exported files (`downloads` API, with a *Save as* dialog), and reopens
+  plain-text messages in HTML.
 - `compose-script.js` — injected into every compose window by `background.js`
   (`scripting.compose.registerScripts`). Receives the image and inserts it at the
-  cursor (block equations in a centered `<div>`), and reports the size and
-  color of the text at the cursor.
+  cursor (block equations in a centered `<div>`) with the editor's `insertHTML`
+  command, so that it can be undone. Also reports the selected equation's
+  settings (`data-*` attributes) and the size and color of the text at the
+  cursor.
 - Fallback: if the compose script isn't present (window opened too early), the
   popup appends the image to the end of the body via `compose.setComposeDetails`.
 
-## Known limitations (v0.5)
+## Known limitations (v0.6)
 
 - **Windows opened before installation**: reopen a compose window for cursor
   insertion (the fallback still works).
-- **Plain-text messages**: images can't be inserted; switch the message to HTML.
+- **Plain-text replies, forwards and reopened drafts** can't be switched to
+  HTML: a copy would lose its link to the original message. Hold Shift while
+  clicking Reply, Forward or Edit to write in the other format.
+- **Plain-text messages already saved as a draft**: after switching to HTML, the
+  plain-text draft stays in the Drafts folder.
+- **Equations inserted before v0.6** don't carry their color, size and
+  resolution: editing them starts from the default settings.
+- **Other mail clients** may strip the `data-*` attributes when they reply; the
+  equations they quote are then no longer editable.
 - **Sending**: send yourself a test to confirm Thunderbird embeds the image
   (data-URI → inline CID attachment) for recipients.
 
@@ -135,14 +163,14 @@ with invalid definitions are skipped.
 - Named macro profiles with JSON import and export.
 - Export rendered equations as PNG or SVG files.
 
-### 0.5 — Better-looking emails (current)
+### 0.5 — Better-looking emails
 - Center block equations on their own line.
 - Optional background color, so equations stay readable when the recipient
   uses a dark theme.
 - Match the surrounding text's size and color for inline equations.
 - Show the size of the generated image before inserting.
 
-### 0.6 — Reliable editing
+### 0.6 — Reliable editing (current)
 - Store color, size and resolution on each equation, so editing restores them.
 - Make insertions undoable with Ctrl+Z.
 - Keep equations editable in saved drafts and in replies.
