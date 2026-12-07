@@ -31,7 +31,8 @@ copy of MathJax: no LaTeX installation, no external process, no Experiment API.
 - New plain-text messages can be reopened in HTML to insert an equation.
 - Open TeXbird from the compose toolbar, the message body's context menu, or
   the keyboard shortcut **Alt+Shift+L** (configurable).
-- Options page for the default type, color, size and resolution.
+- Keep the popup's current settings as defaults in one click, or edit them in
+  the options page.
 - Reuse your recent equations, or insert built-in and saved templates.
 - Define custom TeX macros in named profiles (e.g. one per course or field)
   and switch between them; invalid definitions are reported with their line
@@ -65,8 +66,11 @@ message and the weight of the PNG file. **Match text** (inline equations only)
 takes the size and color of the text at the cursor instead of the popup's
 settings. **Background** fills the image behind the equation with a color,
 with a small margin, so a black equation doesn't vanish when the recipient
-reads the message with a dark theme. Both can be turned on by default in the
-options.
+reads the message with a dark theme.
+
+**Keep as default** saves the settings shown in the popup (type, color, size,
+resolution, background, match text): TeXbird then opens with them every time.
+You can also change them in the options.
 
 You can also right-click in the message body → **Insert or edit a LaTeX
 equation…**, or press **Alt+Shift+L**. Right-clicking an existing equation
@@ -131,7 +135,7 @@ with invalid definitions are skipped.
 - Fallback: if the compose script isn't present (window opened too early), the
   popup appends the image to the end of the body via `compose.setComposeDetails`.
 
-## Known limitations (v0.6)
+## Known limitations (v0.7)
 
 - **Windows opened before installation**: reopen a compose window for cursor
   insertion (the fallback still works).
@@ -170,7 +174,7 @@ with invalid definitions are skipped.
 - Match the surrounding text's size and color for inline equations.
 - Show the size of the generated image before inserting.
 
-### 0.6 — Reliable editing (current)
+### 0.6 — Reliable editing
 - Store color, size and resolution on each equation, so editing restores them.
 - Make insertions undoable with Ctrl+Z.
 - Keep equations editable in saved drafts and in replies.
@@ -178,11 +182,23 @@ with invalid definitions are skipped.
 - Ask for confirmation before inserting an equation with LaTeX errors.
 - Restyle all equations of a message at once (color, size).
 
-### 0.7 — Quality & release
-- Automated tests for the popup and options page (mocked `messenger` API,
-  headless Firefox).
-- `make release` target: check version consistency and build the `.xpi` for
-  addons.thunderbird.net.
+### 0.7 — Quality & release (current)
+- Keep the popup's settings as defaults in one click.
+- Check every release automatically in a real Thunderbird, from the oldest
+  supported version to a recent one: editing, undo, drafts, replies, sending,
+  options and exports.
+- `make release` target: check version consistency and the files in the
+  package, then build the `.xpi` for addons.thunderbird.net.
+
+### 0.8 — Faster typing
+- Autocomplete LaTeX commands and custom macros when typing `\`.
+- Symbol palette (Greek letters, operators, arrows).
+- Named templates with fields to fill in, using Tab to go from one to the next.
+
+### 0.9 — Comfort
+- Light and dark preview, to see the equation as the recipient will.
+- Copy the rendered equation to the clipboard.
+- Undo "Apply color and size to all equations" in a single step.
 
 ### 1.0
 - Convert LaTeX typed in the message body (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`)
@@ -192,6 +208,11 @@ with invalid definitions are skipped.
 
 Run `make` to build `texbird.xpi` at the repository root (`make clean` removes
 it).
+
+Run `make release` to build the `.xpi` to publish. It stops if the version
+differs between `manifest.json`, this README and the release commit, if the
+version is already tagged on another commit, or if the package contains
+anything that isn't committed.
 
 Run `make vendor` to download and checksum-verify the pinned MathJax bundle;
 see `THIRD-PARTY.md` for its provenance and SHA-256.
