@@ -281,3 +281,29 @@ mjx-assistive-mml {
   cursor: pointer;
 }
 .export-button:disabled { opacity: 0.5; cursor: default; }
+
+/* Toutes les équations du message */
+.restyle-button {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.restyle-button:disabled { opacity: 0.5; cursor: default; }
+[hidden] { display: none !important; }
+
+.notice {
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field-bg);
+  font-size: 12px;
+}
+
+/* Rendu et mesure des équations restylées, hors de la vue */
+.offscreen { position: absolute; left: -10000px; top: 0; visibility: hidden; }

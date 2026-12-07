@@ -89,6 +89,9 @@
       </div>
     </div>
 
+    <button id="restyle" type="button" class="restyle-button" hidden
+      title="Equations in quoted text are left unchanged" data-i18n-title="restyleTitle"></button>
+
     <details class="macro-settings">
       <summary data-i18n="customMacros">Custom macros</summary>
       <div class="profile-row">
@@ -105,7 +108,9 @@
       </div>
     </details>
 
-    <div id="status" class="status"></div>
+    <div id="plain-text-notice" class="notice" hidden></div>
+    <div id="status" class="status" aria-live="polite"></div>
+    <div id="offscreen" class="offscreen" aria-hidden="true"></div>
 
     <div class="actions">
       <span id="insert-hint" class="hint" data-i18n="insertHint">Ctrl+Enter to insert</span>

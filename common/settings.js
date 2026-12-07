@@ -48,6 +48,14 @@ function sanitizeDefaults(value) {
   };
 }
 
+// Réglages lus sur une équation du message (attributs data-*), ou null si elle
+// n'en porte pas (insérée avant la 0.6).
+function sanitizeEquationStyle(value) {
+  if (!TEXBIRD_HEX_COLOR.test(value?.color ?? "")) return null;
+  const { color, size, scale, background, matchText } = sanitizeDefaults(value);
+  return { color, size, scale, background, matchText };
+}
+
 function sanitizeRecent(value) {
   if (!Array.isArray(value)) return [];
   return value

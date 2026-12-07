@@ -29,8 +29,8 @@
   "mathjaxStartError": { "message": "Impossibile avviare MathJax: $1" },
   "renderError": { "message": "Errore di rendering: $1" },
   "noPreview": { "message": "Niente da visualizzare." },
-  "syntaxWarning": { "message": "La sintassi LaTeX potrebbe non essere valida. Controlla l’anteprima." },
-  "plainTextMessage": { "message": "Il messaggio è in testo semplice. Passa al formato HTML per inserire un’immagine." },
+  "syntaxWarning": { "message": "Errore LaTeX: $1" },
+  "plainTextMessage": { "message": "Questo messaggio è in testo semplice e non può contenere immagini. Per scrivere in HTML, tieni premuto Maiusc mentre fai clic su Rispondi, Inoltra o Modifica." },
   "svgImageUnreadable": { "message": "Impossibile leggere l’immagine SVG" },
   "generationFailure": { "message": "Generazione dell’immagine non riuscita: $1" },
   "insertFailure": { "message": "Impossibile inserire nel messaggio." },
@@ -92,5 +92,15 @@
   "matchTextTitle": { "message": "Usa la dimensione e il colore del testo al cursore (equazioni in linea)" },
   "matchTextHelp": { "message": "Le equazioni in linea usano la dimensione e il colore del testo al cursore." },
   "imageInfo": { "message": "$1 × $2 px · $3 KB" },
-  "imageInfoTitle": { "message": "File PNG: $1 × $2 pixel" }
+  "imageInfoTitle": { "message": "File PNG: $1 × $2 pixel" },
+  "confirmErrors": { "message": "Questa equazione contiene un errore ($1). Inserirla comunque?" },
+  "insertAnywayButton": { "message": "Inserisci comunque" },
+  "replaceAnywayButton": { "message": "Sostituisci comunque" },
+  "plainTextSwitch": { "message": "Questo messaggio è in testo semplice. TeXbird può riaprirlo in HTML con testo, destinatari e allegati, quindi inserire l’equazione." },
+  "switchToHtmlButton": { "message": "Inserisci in HTML" },
+  "restyleButton": { "message": "Applica colore e dimensione a tutte le equazioni ($1)" },
+  "restyleTitle": { "message": "Le equazioni nel testo citato o inoltrato non vengono modificate" },
+  "restyleDone": { "message": "Equazioni aggiornate: $1." },
+  "restyleSkipped": { "message": "Non modificate a causa di errori LaTeX: $1. Controlla il profilo di macro attivo." },
+  "restyleFailed": { "message": "Impossibile aggiornare le equazioni: $1" }
 }

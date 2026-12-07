@@ -18,6 +18,12 @@ let caretStyle = null;
 let manualStyle = null;
 // Dernière image générée pour l'aperçu, réutilisée par l'insertion et l'export.
 let rendered = null;
+// "html" ; "plain-new" : texte brut, à rouvrir en HTML ; "plain-other" : réponse,
+// transfert ou brouillon en texte brut, où l'insertion est impossible.
+let messageFormat = "html";
+// L'équation contient des erreurs et l'utilisateur a déjà demandé l'insertion.
+let confirmingErrors = false;
+let equationCount = 0;
 
 function message(key, ...substitutions) {
   return messenger.i18n.getMessage(key, substitutions.map(String));
@@ -58,12 +64,22 @@ function opts() {
     sizePx: parseInt($("size").value, 10) || 16,
     scale: parseInt($("scale").value, 10) || 3,
     background: $("use-background").checked ? $("background").value.trim().toUpperCase() : null,
+    matchText: $("match-text").checked && !$("match-text").disabled,
   };
 }
 
 // Insertion et export ne sont possibles qu'avec un aperçu rendu.
 function setRenderReady(ready) {
-  for (const id of ["insert", "export-png", "export-svg"]) $(id).disabled = !ready;
+  for (const id of ["export-png", "export-svg"]) $(id).disabled = !ready;
+  $("insert").disabled = !ready || messageFormat === "plain-other";
+}
+
+function updateInsertLabels() {
+  let button = editingEquation ? "replaceButton" : "insertButton";
+  if (messageFormat === "plain-new") button = "switchToHtmlButton";
+  if (confirmingErrors) button = editingEquation ? "replaceAnywayButton" : "insertAnywayButton";
+  $("insert").textContent = message(button);
+  $("insert-hint").textContent = message(editingEquation ? "replaceHint" : "insertHint");
 }
 
 function setStatus(msg, kind) {
@@ -365,6 +381,22 @@ function applySvgColor(svg, color) {
 
 // --- Aperçu ---------------------------------------------------------------
 
+// Rend l'équation avec les macros actives (MathJax doit être prêt).
+function renderTex(latex, { display, color, sizePx }) {
+  clearDefinedMacros();
+  if (customMacros) MathJax.tex2mml(customMacros);
+  MathJax.texReset();
+  const container = MathJax.tex2svg(latex, { display });
+  container.style.fontSize = sizePx + "px";
+  container.style.color = color;
+  const svg = container.querySelector("svg");
+  if (svg) {
+    styleErrors(svg);
+    applySvgColor(svg, color);
+  }
+  return { container, svg };
+}
+
 // Source fautive en rouge. Sans la feuille de style de MathJax, absente ici et
 // dans l'image, son fond serait un rectangle noir qui la cache.
 function styleErrors(svg) {
@@ -375,17 +407,25 @@ function styleErrors(svg) {
   }
 }
 
+// Message de la première erreur LaTeX du rendu, ou "".
+function texError(svg) {
+  const error = svg.querySelector('[data-mml-node="merror"]');
+  return error ? error.getAttribute("data-mjx-error") || "?" : "";
+}
+
 async function updatePreview() {
   clearTimeout(previewTimer);
   previewTimer = null;
   // Un rendu plus récent a pu démarrer pendant l'attente de MathJax.
   const generation = ++previewGeneration;
   const settings = opts();
-  const { latex, display, color, sizePx, background } = settings;
+  const { latex, color, background } = settings;
   const prev = $("preview");
   prev.textContent = "";
   prev.style.background = background || "";
   rendered = null;
+  confirmingErrors = false;
+  updateInsertLabels();
   showImageInfo(null);
   setStatus("");
   setRenderReady(false);
@@ -403,32 +443,21 @@ async function updatePreview() {
   }
   if (generation !== previewGeneration) return;
 
-  let container;
+  let container, svg;
   try {
-    clearDefinedMacros();
-    if (customMacros) MathJax.tex2mml(customMacros);
-    MathJax.texReset();
-    container = MathJax.tex2svg(latex, { display });
+    ({ container, svg } = renderTex(latex, settings));
   } catch (e) {
     setStatus(message("renderError", e));
     return;
   }
-  container.style.fontSize = sizePx + "px";
-  container.style.color = color;
   prev.appendChild(container);
-
-  const svg = container.querySelector("svg");
   if (!svg) {
     setStatus(message("noPreview"));
     return;
   }
-  styleErrors(svg);
-  applySvgColor(svg, color);
-  // Les erreurs de syntaxe sont en rouge dans le SVG ; on laisse
-  // l'utilisateur les voir, mais on prévient et on autorise quand même l'insertion.
-  if (svg.querySelector('[data-mml-node="merror"]')) {
-    setStatus(message("syntaxWarning"), "info");
-  }
+  // L'erreur reste visible dans l'aperçu ; l'insertion demandera confirmation.
+  const error = texError(svg);
+  if (error) setStatus(message("syntaxWarning", error), "info");
 
   let image;
   try {
@@ -553,15 +582,19 @@ function inlineVerticalAlign(svg, box) {
   return Math.round((offsetEx * box.rectHeight) / heightEx - box.pad) + "px";
 }
 
-async function renderImage(svg, { latex, display, color, sizePx, scale, background }) {
+async function renderImage(svg, { latex, display, color, sizePx, scale, background, matchText }) {
   const box = imageBox(svg, display, sizePx, background);
   const png = await svgToPng(svg, color, scale, box);
   return {
     svg,
+    error: texError(svg),
     latex,
     display,
     color,
+    sizePx,
     scale,
+    background,
+    matchText,
     box,
     png,
     vAlign: display ? "middle" : inlineVerticalAlign(svg, box),
@@ -603,6 +636,50 @@ async function getComposeTab() {
   return tabs && tabs[0];
 }
 
+// Image HTML de l'équation, avec ses réglages pour pouvoir la modifier plus tard.
+function imageHtml(image) {
+  const attributes = {
+    src: image.png,
+    alt: image.latex,
+    "data-latex": image.latex,
+    "data-texbird": "1",
+    "data-mode": image.display ? "display" : "inline",
+    "data-color": image.color.toUpperCase(),
+    "data-size": image.sizePx,
+    "data-scale": image.scale,
+    ...(image.background && { "data-background": image.background }),
+    ...(image.matchText && { "data-match": "1" }),
+    width: image.box.width,
+    height: image.box.height,
+    style: `vertical-align: ${image.vAlign};`,
+  };
+  return `<img ${Object.entries(attributes).map(([k, v]) => `${k}="${escapeHtml(v)}"`).join(" ")}>`;
+}
+
+// Même image, dans le conteneur centré des équations en bloc.
+function equationHtml(image) {
+  const img = imageHtml(image);
+  return image.display
+    ? `<div data-texbird-block="1" style="text-align: center;">${img}</div>`
+    : img;
+}
+
+async function loadMessageFormat() {
+  const tab = await getComposeTab();
+  if (!tab) return;
+  try {
+    const details = await messenger.compose.getComposeDetails(tab.id);
+    if (!details.isPlainText) return;
+    messageFormat = details.type === "new" ? "plain-new" : "plain-other";
+  } catch (e) {
+    return; // Hors d'une fenêtre de rédaction.
+  }
+  $("plain-text-notice").textContent = message(
+    messageFormat === "plain-new" ? "plainTextSwitch" : "plainTextMessage"
+  );
+  $("plain-text-notice").hidden = false;
+}
+
 async function loadSelectedEquation() {
   const tab = await getComposeTab();
   if (!tab) return;
@@ -611,31 +688,35 @@ async function loadSelectedEquation() {
     const response = await messenger.tabs.sendMessage(tab.id, {
       type: "texbird-get-selected-equation",
     });
+    const equation = response?.equation;
+    if (typeof equation?.latex === "string") {
+      editingEquation = true;
+      $("src").value = equation.latex;
+      const style = sanitizeEquationStyle(equation);
+      const mode = ["display", "inline"].includes(equation.mode) ? equation.mode : null;
+      if (style) applyDefaults({ ...style, mode: mode ?? (isDisplay() ? "display" : "inline") });
+      else if (mode) setMode(mode === "display");
+    }
     caretStyle = readCaretStyle(response?.textStyle);
     applyMatch();
-    if (response?.ok && typeof response.latex === "string") {
-      editingEquation = true;
-      $("src").value = response.latex;
-      if (response.mode === "display" || response.mode === "inline") {
-        setMode(response.mode === "display");
-      }
-      $("insert-hint").textContent = message("replaceHint");
-      $("insert").textContent = message("replaceButton");
-    }
+    showEquationCount(response?.equationCount);
   } catch (e) {
     // The compose script may be unavailable in an already-open window.
   }
 }
 
-async function insertIntoCompose(data) {
+async function insertIntoCompose(image) {
   const tab = await getComposeTab();
   if (!tab) return false;
+
+  if (messageFormat === "plain-new") return reopenAsHtml(tab, image);
 
   // 1) Voie principale : le compose script insère au curseur.
   try {
     const resp = await messenger.tabs.sendMessage(tab.id, {
       type: "texbird-insert",
-      data,
+      html: imageHtml(image),
+      mode: image.display ? "display" : "inline",
       replaceSelected: editingEquation,
     });
     if (resp && resp.ok) return true;
@@ -647,24 +728,13 @@ async function insertIntoCompose(data) {
   // 2) Repli : on ajoute l'image en fin de corps via l'API compose.
   try {
     const details = await messenger.compose.getComposeDetails(tab.id);
-    if (details.isPlainText) {
-      setStatus(message("plainTextMessage"));
-      return false;
-    }
-    let imgHtml =
-      `<img src="${data.src}" alt="${escapeHtml(data.alt)}" ` +
-      `data-latex="${escapeHtml(data.latex)}" data-texbird="1" ` +
-      `data-mode="${data.mode}" ` +
-      `width="${data.width}" height="${data.height}" ` +
-      `style="vertical-align:${escapeHtml(data.vAlign)}">`;
-    if (data.mode === "display") {
-      imgHtml = `<div data-texbird-block="1" style="text-align:center">${imgHtml}</div>`;
-    }
+    const html = equationHtml(image);
     let body = details.body || "";
     if (/<\/body>/i.test(body)) {
-      body = body.replace(/<\/body>/i, imgHtml + "</body>");
+      // Fonction : « $& » et consorts dans le LaTeX ne doivent pas être interprétés.
+      body = body.replace(/<\/body>/i, (end) => html + end);
     } else {
-      body += imgHtml;
+      body += html;
     }
     await messenger.compose.setComposeDetails(tab.id, { body });
     return true;
@@ -674,30 +744,111 @@ async function insertIntoCompose(data) {
   }
 }
 
+// Message en texte brut : une copie en HTML, équation comprise, le remplace.
+async function reopenAsHtml(tab, image) {
+  try {
+    const html = equationHtml(image);
+    let body;
+    try {
+      body = (await messenger.tabs.sendMessage(tab.id, { type: "texbird-html-body", html }))?.body;
+    } catch (e) {
+      // Pas de compose script : l'équation ira à la fin du message.
+    }
+    if (typeof body !== "string") {
+      const { plainTextBody } = await messenger.compose.getComposeDetails(tab.id);
+      body = escapeHtml(plainTextBody || "").replace(/\r?\n/g, "<br>") + html;
+    }
+    const response = await messenger.runtime.sendMessage({
+      type: "texbird-reopen-html",
+      tabId: tab.id,
+      body,
+    });
+    return Boolean(response?.ok);
+  } catch (e) {
+    console.error("TeXbird : passage en HTML impossible", e);
+    return false;
+  }
+}
+
 async function doInsert() {
   // Ctrl+Entrée pendant la frappe : on rend d'abord le texte en cours.
   if (previewTimer) await updatePreview();
   if ($("insert").disabled || !rendered) return;
-  const { latex, display, box, png, vAlign } = rendered;
+  const image = rendered;
+
+  if (image.error && !confirmingErrors) {
+    confirmingErrors = true;
+    updateInsertLabels();
+    setStatus(message("confirmErrors", image.error));
+    return;
+  }
 
   $("insert").disabled = true;
-  const data = {
-    src: png,
-    width: box.width,
-    height: box.height,
-    alt: latex,
-    latex,
-    mode: display ? "display" : "inline",
-    vAlign,
-  };
-
-  const ok = await insertIntoCompose(data);
-  if (ok) {
-    await rememberEquation(latex, display);
+  // L'historique d'abord : ouvrir la copie en HTML ferme le popup.
+  if (messageFormat === "plain-new") await rememberEquation(image.latex, image.display);
+  if (await insertIntoCompose(image)) {
+    if (messageFormat !== "plain-new") await rememberEquation(image.latex, image.display);
     window.close();
   } else {
     setStatus(message("insertFailure"));
     $("insert").disabled = false;
+  }
+}
+
+// --- Restyler toutes les équations du message ------------------------------
+
+function showEquationCount(count) {
+  equationCount = Number.isInteger(count) ? count : 0;
+  $("restyle").hidden = equationCount === 0;
+  $("restyle").textContent = message("restyleButton", equationCount);
+}
+
+// Applique la couleur et la taille du popup à chaque équation ; type,
+// résolution et fond restent les siens. Une équation qui ne se rend pas sans
+// erreur (macro d'un autre profil, par exemple) n'est pas modifiée.
+async function restyleAll() {
+  const { color, sizePx, scale } = opts();
+  if (!TEXBIRD_HEX_COLOR.test(color)) {
+    setStatus(message("invalidColor"));
+    return;
+  }
+  $("restyle").disabled = true;
+  try {
+    await ensureMathJax();
+    const tab = await getComposeTab();
+    const { equations } = await messenger.tabs.sendMessage(tab.id, { type: "texbird-list-equations" });
+    const items = [];
+    for (const [index, equation] of equations.entries()) {
+      const style = sanitizeEquationStyle(equation);
+      const settings = {
+        latex: equation.latex,
+        display: equation.mode !== "inline",
+        color,
+        sizePx,
+        scale: style?.scale ?? scale,
+        background: style?.background ?? null,
+        matchText: false,
+      };
+      try {
+        const { container, svg } = renderTex(equation.latex, settings);
+        if (!svg || texError(svg)) continue;
+        $("offscreen").replaceChildren(container);
+        items.push({ index, html: imageHtml(await renderImage(svg, settings)) });
+      } catch (e) {
+        console.error("TeXbird : équation non restylée", e);
+      }
+    }
+    const response = await messenger.tabs.sendMessage(tab.id, { type: "texbird-restyle", items });
+    if (!response?.ok) throw new Error(response?.error || "no response");
+    const skipped = equations.length - response.count;
+    const report = [message("restyleDone", response.count)];
+    if (skipped) report.push(message("restyleSkipped", skipped));
+    setStatus(report.join(" "), skipped ? "" : "info");
+  } catch (e) {
+    setStatus(message("restyleFailed", e.message || e));
+  } finally {
+    $("offscreen").replaceChildren();
+    $("restyle").disabled = false;
   }
 }
 
@@ -737,6 +888,7 @@ for (const el of document.querySelectorAll(
   el.addEventListener("change", updatePreview);
 }
 $("insert").addEventListener("click", doInsert);
+$("restyle").addEventListener("click", restyleAll);
 $("export-png").addEventListener("click", () => exportEquation("png"));
 $("export-svg").addEventListener("click", () => exportEquation("svg"));
 $("macro-profile").addEventListener("change", switchProfile);
@@ -753,7 +905,8 @@ for (const id of ["open-options", "manage-profiles"]) {
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
     e.preventDefault();
-    doInsert();
+    // Touche maintenue : la répétition ne doit pas valider la confirmation.
+    if (!e.repeat) doInsert();
   }
 });
 
@@ -762,7 +915,9 @@ document.addEventListener("keydown", (e) => {
   localize();
   await loadSettings();
   await loadCustomMacros();
+  await loadMessageFormat();
   await loadSelectedEquation();
+  updateInsertLabels();
   $("src").focus();
   setStatus(message("mathjaxLoading"), "info");
   try {

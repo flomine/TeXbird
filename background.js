@@ -150,3 +150,51 @@ messenger.runtime.onMessage.addListener((msg) => {
   }
   return saveFile(msg.url, msg.filename);
 });
+
+// --- Passage d'un message en texte brut au HTML -------------------------------
+//
+// Thunderbird ne sait pas changer le format d'une fenêtre de rédaction ouverte :
+// on en ouvre une copie en HTML, puis on ferme l'originale. C'est fait ici car
+// le popup se ferme dès que la nouvelle fenêtre prend le focus.
+
+const COPIED_DETAILS = [
+  "identityId", "from", "to", "cc", "bcc", "replyTo", "followupTo", "newsgroups", "subject",
+  "customHeaders", "priority", "returnReceipt", "deliveryStatusNotification",
+  "attachVCard", "attachPublicPGPKey", "selectedEncryptionTechnology",
+  "additionalFccFolderId", "overrideDefaultFccFolderId",
+];
+
+async function reopenAsHtml(tabId, body) {
+  const source = await messenger.compose.getComposeDetails(tabId);
+  // Une réponse copiée perdrait son lien avec le message d'origine.
+  if (!source.isPlainText || source.type !== "new") throw new Error("unsupported message");
+  const details = { isPlainText: false, body };
+  for (const key of COPIED_DETAILS) {
+    if (source[key] !== undefined && source[key] !== null) details[key] = source[key];
+  }
+  const attachments = await messenger.compose.listAttachments(tabId);
+  details.attachments = attachments.map(({ id, name }) => ({ id, name }));
+
+  const copy = await messenger.compose.beginNew(details);
+  // Ne ferme l'original que si la copie est complète.
+  const check = await messenger.compose.getComposeDetails(copy.id);
+  const copied = await messenger.compose.listAttachments(copy.id);
+  if (check.isPlainText || !check.body.includes("data-texbird") || copied.length !== attachments.length) {
+    throw new Error("incomplete copy");
+  }
+  // La copie doit proposer l'enregistrement à la fermeture, pas l'original.
+  await messenger.compose.setComposeDetails(copy.id, { isModified: true });
+  await messenger.compose.setComposeDetails(tabId, { isModified: false });
+  await messenger.tabs.remove(tabId);
+}
+
+messenger.runtime.onMessage.addListener((msg) => {
+  if (msg?.type !== "texbird-reopen-html") return undefined;
+  return reopenAsHtml(msg.tabId, msg.body).then(
+    () => ({ ok: true }),
+    (e) => {
+      console.error("TeXbird : passage en HTML impossible", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  );
+});

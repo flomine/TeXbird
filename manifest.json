@@ -20,7 +20,7 @@
     "48": "icons/icon-48.png",
     "64": "icons/icon-64.png"
   },
-  "permissions": ["compose", "scripting", "tabs", "storage", "menus", "downloads"],
+  "permissions": ["compose", "scripting", "tabs", "storage", "menus", "downloads", "accountsRead"],
   "background": {
     "scripts": ["background.js"]
   },

@@ -29,8 +29,8 @@
   "mathjaxStartError": { "message": "MathJax could not start: $1" },
   "renderError": { "message": "Rendering error: $1" },
   "noPreview": { "message": "Nothing to display." },
-  "syntaxWarning": { "message": "The LaTeX syntax may be invalid. Check the preview." },
-  "plainTextMessage": { "message": "This message is plain text. Switch it to HTML to insert an image." },
+  "syntaxWarning": { "message": "LaTeX error: $1" },
+  "plainTextMessage": { "message": "This message is plain text, so it can’t contain images. To write in HTML, hold Shift while clicking Reply, Forward or Edit." },
   "svgImageUnreadable": { "message": "SVG image could not be read" },
   "generationFailure": { "message": "Image generation failed: $1" },
   "insertFailure": { "message": "Could not insert into the message." },
@@ -92,5 +92,15 @@
   "matchTextTitle": { "message": "Use the size and color of the text at the cursor (inline equations)" },
   "matchTextHelp": { "message": "Inline equations take the size and color of the text at the cursor." },
   "imageInfo": { "message": "$1 × $2 px · $3 KB" },
-  "imageInfoTitle": { "message": "PNG file: $1 × $2 pixels" }
+  "imageInfoTitle": { "message": "PNG file: $1 × $2 pixels" },
+  "confirmErrors": { "message": "This equation contains an error ($1). Insert it anyway?" },
+  "insertAnywayButton": { "message": "Insert anyway" },
+  "replaceAnywayButton": { "message": "Replace anyway" },
+  "plainTextSwitch": { "message": "This message is plain text. TeXbird can reopen it in HTML with your text, recipients and attachments, then insert the equation." },
+  "switchToHtmlButton": { "message": "Insert in HTML" },
+  "restyleButton": { "message": "Apply color and size to all equations ($1)" },
+  "restyleTitle": { "message": "Equations in quoted or forwarded text are left unchanged" },
+  "restyleDone": { "message": "Equations updated: $1." },
+  "restyleSkipped": { "message": "Left unchanged because of LaTeX errors: $1. Check the active macro profile." },
+  "restyleFailed": { "message": "Could not update the equations: $1" }
 }

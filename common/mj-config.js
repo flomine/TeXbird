@@ -10,6 +10,9 @@ window.MathJax = {
     displayMath: [["$$", "$$"], ["\\[", "\\]"]],
     packages: {
       "[+]": ["ams", "color", "cancel", "physics", "boldsymbol", "mhchem", "braket"],
+      // Sans noundefined, une commande inconnue est une erreur comme une autre,
+      // que le popup peut signaler avant l'insertion.
+      "[-]": ["noundefined"],
     },
   },
   svg: { fontCache: "none" },
