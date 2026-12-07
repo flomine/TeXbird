@@ -2,19 +2,23 @@
 #
 #   make            # build texbird.xpi
 #   make clean      # remove it
+#   make release    # check the version and the package, then build it
+#   make test       # run the local Thunderbird tests (not in the repository)
 #   make lint       # run pinned web-ext in a restricted Node container
 #   make lint-image # rebuild the pinned web-ext container
 #   make vendor     # fetch and verify the bundled MathJax file
 
 XPI      := texbird.xpi
-EXCLUDES := -x '.git/*' -x '.claude/*' -x '*.xpi' -x 'Makefile' -x '.gitignore' -x 'web-ext-artifacts/*' -x 'tools/*'
+EXCLUDES := -x .git '.git/*' -x '.claude/*' -x '*.xpi' -x 'Makefile' -x '.gitignore' -x 'web-ext-artifacts/*' -x 'tools/*'
 MATHJAX_VERSION := 3.2.2
 MATHJAX_SHA256  := a4354ff94fd868aea0cc6eaaa79a57fda0588646fc46ee3700a349ee0a11cbe6
 NODE_IMAGE ?= node:22-alpine
 LINT_IMAGE ?= texbird-web-ext-lint:10.8.0
+# Local test folder next to the repository, not under version control.
+TESTS ?= ../texbird-tests
 LINT_USER ?= $(shell id -u):$(shell id -g)
 
-.PHONY: build clean lint lint-image vendor
+.PHONY: build clean release test lint lint-image vendor
 .DEFAULT_GOAL := build
 
 build:
@@ -27,6 +31,16 @@ build:
 clean:
 	@rm -f $(XPI)
 	@echo "Removed $(XPI)"
+
+release:
+	@tools/check-release.sh version
+	@$(MAKE) --no-print-directory build
+	@tools/check-release.sh package $(XPI) || { rm -f $(XPI); exit 1; }
+
+test: build
+	@test -x "$(TESTS)/run.py" \
+		|| { echo "ERROR: no local tests in $(TESTS)" >&2; exit 1; }
+	@"$(TESTS)/run.py" --xpi "$(CURDIR)/$(XPI)"
 
 lint: lint-image
 	@docker run --rm --network=none --read-only \
