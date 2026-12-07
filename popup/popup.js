@@ -57,7 +57,7 @@ function opts() {
     color: $("color").value.trim(),
     sizePx: parseInt($("size").value, 10) || 16,
     scale: parseInt($("scale").value, 10) || 3,
-    background: $("use-background").checked ? $("background").value.toUpperCase() : null,
+    background: $("use-background").checked ? $("background").value.trim().toUpperCase() : null,
   };
 }
 
@@ -72,14 +72,25 @@ function setStatus(msg, kind) {
   el.className = "status" + (kind === "info" ? " info" : "");
 }
 
-function updateColorSwatches() {
-  const selectedColor = $("color").value.trim().toLowerCase();
-  for (const swatch of document.querySelectorAll(".color-swatch")) {
+// Chaque champ de couleur ("color", "background") a ses pastilles dans
+// #<id>-swatches.
+function swatchesOf(id) {
+  return $(id + "-swatches").querySelectorAll(".color-swatch");
+}
+
+function updateColorSwatches(id) {
+  const selectedColor = $(id).value.trim().toLowerCase();
+  for (const swatch of swatchesOf(id)) {
     swatch.setAttribute(
       "aria-pressed",
       String(swatch.dataset.color.toLowerCase() === selectedColor)
     );
   }
+}
+
+function setColorDisabled(id, disabled) {
+  $(id).disabled = disabled;
+  for (const swatch of swatchesOf(id)) swatch.disabled = disabled;
 }
 
 async function ensureMathJax() {
@@ -101,11 +112,12 @@ function applyDefaults(defaults) {
   $("size").value = defaults.size;
   $("scale").value = String(defaults.scale);
   $("use-background").checked = Boolean(defaults.background);
-  $("background").value = (defaults.background || "#FFFFFF").toLowerCase();
-  $("background").disabled = !defaults.background;
+  $("background").value = defaults.background || "#FFFFFF";
+  setColorDisabled("background", !defaults.background);
   $("match-text").checked = defaults.matchText;
   setMode(defaults.mode === "display");
-  updateColorSwatches();
+  updateColorSwatches("color");
+  updateColorSwatches("background");
 }
 
 // --- Assortir une équation en ligne au texte qui l'entoure -----------------
@@ -137,11 +149,9 @@ function applyMatch() {
   }
   if (style?.color) $("color").value = style.color;
   if (style?.size) $("size").value = style.size;
-  const lockColor = Boolean(style?.color);
-  $("color").disabled = lockColor;
-  for (const swatch of document.querySelectorAll(".color-swatch")) swatch.disabled = lockColor;
+  setColorDisabled("color", Boolean(style?.color));
   $("size").disabled = Boolean(style?.size);
-  updateColorSwatches();
+  updateColorSwatches("color");
 }
 
 function fillOptions(parent, values) {
@@ -379,7 +389,7 @@ async function updatePreview() {
   showImageInfo(null);
   setStatus("");
   setRenderReady(false);
-  if (!TEXBIRD_HEX_COLOR.test(color)) {
+  if (!TEXBIRD_HEX_COLOR.test(color) || (background !== null && !TEXBIRD_HEX_COLOR.test(background))) {
     setStatus(message("invalidColor"));
     return;
   }
@@ -701,24 +711,25 @@ $("match-text").addEventListener("change", () => {
   updatePreview();
 });
 $("use-background").addEventListener("change", () => {
-  $("background").disabled = !$("use-background").checked;
+  setColorDisabled("background", !$("use-background").checked);
   updatePreview();
 });
-$("background").addEventListener("input", updatePreview);
 // Avant l'écouteur générique ci-dessous, qui relance l'aperçu.
 for (const radio of document.querySelectorAll('input[name="mode"]')) {
   radio.addEventListener("change", applyMatch);
 }
-$("color").addEventListener("input", () => {
-  updateColorSwatches();
-  updatePreview();
-});
-for (const swatch of document.querySelectorAll(".color-swatch")) {
-  swatch.addEventListener("click", () => {
-    $("color").value = swatch.dataset.color;
-    updateColorSwatches();
+for (const id of ["color", "background"]) {
+  $(id).addEventListener("input", () => {
+    updateColorSwatches(id);
     updatePreview();
   });
+  for (const swatch of swatchesOf(id)) {
+    swatch.addEventListener("click", () => {
+      $(id).value = swatch.dataset.color;
+      updateColorSwatches(id);
+      updatePreview();
+    });
+  }
 }
 for (const el of document.querySelectorAll(
   'input[name="mode"], #size, #scale'

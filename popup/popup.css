@@ -158,14 +158,6 @@ textarea#macro-definitions[aria-invalid="true"] { border-color: var(--danger); }
   color: var(--fg);
 }
 .inline-field input[type="checkbox"] { margin: 0; }
-.inline-field input[type="color"] {
-  width: 34px;
-  height: 22px;
-  padding: 0 2px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--field-bg);
-}
 .inline-field:has(input:disabled) > span,
 .inline-field input:disabled { opacity: 0.6; }
 .color-control { display: flex; align-items: center; gap: 8px; }

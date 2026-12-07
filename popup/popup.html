@@ -37,7 +37,7 @@
           <label><input type="radio" name="mode" value="inline"><span data-i18n="inlineMode">Inline</span></label>
         </div>
         <div class="color-control">
-          <div class="color-swatches" role="group" aria-label="Preset colors" data-i18n-aria-label="colorPalette">
+          <div id="color-swatches" class="color-swatches" role="group" aria-label="Preset colors" data-i18n-aria-label="colorPalette">
             <button type="button" class="color-swatch" data-color="#000000" style="--swatch-color:#000000" aria-label="Color #000000" aria-pressed="true"></button>
             <button type="button" class="color-swatch" data-color="#FFFFFF" style="--swatch-color:#FFFFFF" aria-label="Color #FFFFFF" aria-pressed="false"></button>
             <button type="button" class="color-swatch" data-color="#D32F2F" style="--swatch-color:#D32F2F" aria-label="Color #D32F2F" aria-pressed="false"></button>
@@ -71,11 +71,21 @@
           data-i18n-title="matchTextTitle">
           <input type="checkbox" id="match-text" disabled><span data-i18n="matchText">Match text</span>
         </label>
-        <span class="inline-field" title="Fill behind the equation, so it stays readable on a dark theme"
+        <!-- Pas d'<input type="color"> : sa fenêtre prend le focus et ferme le popup. -->
+        <div class="color-control" title="Fill behind the equation, so it stays readable on a dark theme"
           data-i18n-title="backgroundTitle">
           <label class="inline-field"><input type="checkbox" id="use-background"><span data-i18n="background">Background</span></label>
-          <input type="color" id="background" value="#ffffff" disabled aria-label="Background" data-i18n-aria-label="background">
-        </span>
+          <div id="background-swatches" class="color-swatches" role="group" aria-label="Background" data-i18n-aria-label="background">
+            <button type="button" class="color-swatch" data-color="#FFFFFF" style="--swatch-color:#FFFFFF" aria-label="Color #FFFFFF" aria-pressed="true" disabled></button>
+            <button type="button" class="color-swatch" data-color="#F5F5F5" style="--swatch-color:#F5F5F5" aria-label="Color #F5F5F5" aria-pressed="false" disabled></button>
+            <button type="button" class="color-swatch" data-color="#FFF8E1" style="--swatch-color:#FFF8E1" aria-label="Color #FFF8E1" aria-pressed="false" disabled></button>
+            <button type="button" class="color-swatch" data-color="#E3F2FD" style="--swatch-color:#E3F2FD" aria-label="Color #E3F2FD" aria-pressed="false" disabled></button>
+            <button type="button" class="color-swatch" data-color="#E8F5E9" style="--swatch-color:#E8F5E9" aria-label="Color #E8F5E9" aria-pressed="false" disabled></button>
+          </div>
+          <span class="inline-field">
+            <input type="text" id="background" value="#FFFFFF" maxlength="7" pattern="#[0-9A-Fa-f]{6}" spellcheck="false" autocomplete="off" disabled aria-label="Background" data-i18n-aria-label="background">
+          </span>
+        </div>
       </div>
     </div>
 
