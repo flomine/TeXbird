@@ -102,5 +102,8 @@
   "restyleTitle": { "message": "Equations in quoted or forwarded text are left unchanged" },
   "restyleDone": { "message": "Equations updated: $1." },
   "restyleSkipped": { "message": "Left unchanged because of LaTeX errors: $1. Check the active macro profile." },
-  "restyleFailed": { "message": "Could not update the equations: $1" }
+  "restyleFailed": { "message": "Could not update the equations: $1" },
+  "keepDefaults": { "message": "Keep as default" },
+  "keepDefaultsTitle": { "message": "Use these settings (type, color, size, resolution, background, match text) each time TeXbird opens" },
+  "keepDefaultsDone": { "message": "Saved: TeXbird will open with these settings." }
 }

@@ -102,5 +102,8 @@
   "restyleTitle": { "message": "Les équations du texte cité ou transféré ne sont pas modifiées" },
   "restyleDone": { "message": "Équations mises à jour : $1." },
   "restyleSkipped": { "message": "Non modifiées à cause d’erreurs LaTeX : $1. Vérifiez le profil de macros actif." },
-  "restyleFailed": { "message": "Impossible de mettre à jour les équations : $1" }
+  "restyleFailed": { "message": "Impossible de mettre à jour les équations : $1" },
+  "keepDefaults": { "message": "Garder par défaut" },
+  "keepDefaultsTitle": { "message": "Reprendre ces réglages (type, couleur, taille, résolution, fond, assortir au texte) à chaque ouverture de TeXbird" },
+  "keepDefaultsDone": { "message": "Enregistré : TeXbird s'ouvrira avec ces réglages." }
 }

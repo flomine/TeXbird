@@ -10,6 +10,8 @@ let editingEquation = false;
 let macroCheckTimer = null;
 let customMacros = "";
 let macroState = { profiles: [], active: "" };
+// Réglages par défaut enregistrés, pour savoir si ceux du popup en diffèrent.
+let savedDefaults = TEXBIRD_DEFAULTS;
 let recentEquations = [];
 let userTemplates = [];
 // Taille et couleur du texte au curseur dans la fenêtre de composition.
@@ -136,6 +138,45 @@ function applyDefaults(defaults) {
   updateColorSwatches("background");
 }
 
+// Réglages affichés, au format des réglages par défaut, ou null si l'un d'eux
+// est invalide. Avec « Assortir au texte », ce sont ceux d'avant l'assortiment.
+function shownDefaults() {
+  const { color, size } = manualStyle ?? { color: $("color").value, size: $("size").value };
+  const { display, scale, background } = opts();
+  const shown = {
+    mode: display ? "display" : "inline",
+    color: color.trim().toUpperCase(),
+    size: Number(size),
+    scale,
+    background,
+    matchText: $("match-text").checked,
+  };
+  return sameDefaults(shown, sanitizeDefaults(shown)) ? shown : null;
+}
+
+function sameDefaults(a, b) {
+  return Object.keys(TEXBIRD_DEFAULTS).every((key) => a[key] === b[key]);
+}
+
+// Le bouton n'est actif que s'il y a quelque chose à enregistrer.
+function updateKeepDefaults() {
+  const shown = shownDefaults();
+  $("keep-defaults").disabled = !shown || sameDefaults(shown, savedDefaults);
+}
+
+async function keepDefaults() {
+  const shown = shownDefaults();
+  if (!shown) return;
+  try {
+    await messenger.storage.local.set({ defaults: shown });
+    savedDefaults = shown;
+    updateKeepDefaults();
+    setStatus(message("keepDefaultsDone"), "info");
+  } catch (e) {
+    setStatus(message("optionsSaveFailed", e));
+  }
+}
+
 // --- Assortir une équation en ligne au texte qui l'entoure -----------------
 
 function readCaretStyle(style) {
@@ -201,7 +242,8 @@ function renderTemplates() {
 async function loadSettings() {
   try {
     const settings = await loadTexbirdSettings();
-    applyDefaults(settings.defaults);
+    savedDefaults = settings.defaults;
+    applyDefaults(savedDefaults);
     recentEquations = settings.recent;
     userTemplates = settings.templates;
   } catch (e) {
@@ -426,6 +468,7 @@ async function updatePreview() {
   rendered = null;
   confirmingErrors = false;
   updateInsertLabels();
+  updateKeepDefaults();
   showImageInfo(null);
   setStatus("");
   setRenderReady(false);
@@ -889,6 +932,9 @@ for (const el of document.querySelectorAll(
 }
 $("insert").addEventListener("click", doInsert);
 $("restyle").addEventListener("click", restyleAll);
+$("keep-defaults").addEventListener("click", keepDefaults);
+// « change » n'arrive qu'en quittant le champ, trop tard pour un clic sur le bouton.
+$("size").addEventListener("input", updateKeepDefaults);
 $("export-png").addEventListener("click", () => exportEquation("png"));
 $("export-svg").addEventListener("click", () => exportEquation("svg"));
 $("macro-profile").addEventListener("change", switchProfile);

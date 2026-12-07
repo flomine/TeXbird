@@ -185,6 +185,9 @@ textarea#macro-definitions[aria-invalid="true"] { border-color: var(--danger); }
 .status.info { color: var(--muted); }
 
 .actions { display: flex; align-items: center; justify-content: space-between; }
+/* Thunderbird limite le popup à 600 px de haut : avec une grande équation, le
+   reste défile mais « Insérer » et les exports restent visibles. */
+.actions { position: sticky; bottom: 0; z-index: 1; padding: 6px 0; background: var(--bg); }
 .hint { font-size: 11px; color: var(--muted); }
 
 .popup-footer {
@@ -282,9 +285,9 @@ mjx-assistive-mml {
 }
 .export-button:disabled { opacity: 0.5; cursor: default; }
 
-/* Toutes les équations du message */
-.restyle-button {
-  align-self: flex-start;
+/* Garder les réglages par défaut ; restyler les équations du message */
+.settings-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings-button {
   padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -294,7 +297,7 @@ mjx-assistive-mml {
   font-size: 12px;
   cursor: pointer;
 }
-.restyle-button:disabled { opacity: 0.5; cursor: default; }
+.settings-button:disabled { opacity: 0.5; cursor: default; }
 [hidden] { display: none !important; }
 
 .notice {

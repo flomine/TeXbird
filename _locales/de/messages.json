@@ -102,5 +102,8 @@
   "restyleTitle": { "message": "Formeln in zitiertem oder weitergeleitetem Text bleiben unverändert" },
   "restyleDone": { "message": "Aktualisierte Formeln: $1." },
   "restyleSkipped": { "message": "Wegen LaTeX-Fehlern unverändert: $1. Prüfen Sie das aktive Makroprofil." },
-  "restyleFailed": { "message": "Formeln konnten nicht aktualisiert werden: $1" }
+  "restyleFailed": { "message": "Formeln konnten nicht aktualisiert werden: $1" },
+  "keepDefaults": { "message": "Als Standard speichern" },
+  "keepDefaultsTitle": { "message": "Diese Einstellungen (Typ, Farbe, Größe, Auflösung, Hintergrund, An Text anpassen) bei jedem Öffnen von TeXbird verwenden" },
+  "keepDefaultsDone": { "message": "Gespeichert: TeXbird öffnet sich künftig mit diesen Einstellungen." }
 }
