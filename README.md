@@ -33,7 +33,10 @@ copy of MathJax: no LaTeX installation, no external process, no Experiment API.
   the keyboard shortcut **Alt+Shift+L** (configurable).
 - Keep the popup's current settings as defaults in one click, or edit them in
   the options page.
-- Reuse your recent equations, or insert built-in and saved templates.
+- Autocompletion of LaTeX commands, environments and your own macros.
+- Symbol palette: Greek letters, operators, relations, arrows and more.
+- Reuse your recent equations, or insert built-in and saved templates, with
+  fields to fill in using Tab.
 - Define custom TeX macros in named profiles (e.g. one per course or field)
   and switch between them; invalid definitions are reported with their line
   before saving.
@@ -72,6 +75,18 @@ reads the message with a dark theme.
 resolution, background, match text): TeXbird then opens with them every time.
 You can also change them in the options.
 
+As you type a command (`\fr…`), TeXbird suggests the ones it can render, your
+macros first: choose with the arrow keys, accept with **Tab** or **Enter**. When
+a command or a template has fields to fill in, **Tab** goes to the next one and
+**Shift+Tab** to the previous one.
+
+In your own templates (editable in the options), `{}` is an empty field and
+`#{x}` a field that already contains `x`, e.g. `\int_{#{a}}^{#{b}} #{f(x)}\,dx`.
+
+If the popup closes before you insert a new equation (**Esc**, or a click
+elsewhere), its source is still there when you reopen TeXbird in the same compose
+window.
+
 You can also right-click in the message body → **Insert or edit a LaTeX
 equation…**, or press **Alt+Shift+L**. Right-clicking an existing equation
 opens it for editing. To change the shortcut: Add-ons and Themes → gear icon →
@@ -79,7 +94,7 @@ opens it for editing. To change the shortcut: Add-ons and Themes → gear icon �
 
 Above the editor, **Recent** reloads one of your last 10 equations and
 **Templates** inserts a snippet at the cursor; **☆** saves the current equation
-as a template. Defaults, saved templates and the history are managed from the
+as a template, with a name if you want; **Ω** opens the symbol palette. Defaults, saved templates and the history are managed from the
 **Options** link in the popup footer (or the add-on's preferences). Everything
 is stored locally.
 
@@ -120,6 +135,8 @@ with invalid definitions are skipped.
   self-contained SVG (glyphs as paths), rasterized to PNG via `<canvas>`.
 - `options/` — options page (defaults, saved templates, macro profiles,
   history).
+- `popup/editor.js` — typing help: autocompletion, template fields, symbol palette.
+- `common/latex.js` — symbols, common commands and built-in templates.
 - `common/settings.js` — settings shared by the popup and the options page.
 - `common/macros.js` — macro profiles, JSON import/export and macro validation.
 - `common/files.js` — asks the background page to save a file.
@@ -135,7 +152,7 @@ with invalid definitions are skipped.
 - Fallback: if the compose script isn't present (window opened too early), the
   popup appends the image to the end of the body via `compose.setComposeDetails`.
 
-## Known limitations (v0.7)
+## Known limitations (v0.8)
 
 - **Windows opened before installation**: reopen a compose window for cursor
   insertion (the fallback still works).
@@ -182,7 +199,7 @@ with invalid definitions are skipped.
 - Ask for confirmation before inserting an equation with LaTeX errors.
 - Restyle all equations of a message at once (color, size).
 
-### 0.7 — Quality & release (current)
+### 0.7 — Quality & release
 - Keep the popup's settings as defaults in one click.
 - Check every release automatically in a real Thunderbird, from the oldest
   supported version to a recent one: editing, undo, drafts, replies, sending,
@@ -190,10 +207,11 @@ with invalid definitions are skipped.
 - `make release` target: check version consistency and the files in the
   package, then build the `.xpi` for addons.thunderbird.net.
 
-### 0.8 — Faster typing
+### 0.8 — Faster typing (current)
 - Autocomplete LaTeX commands and custom macros when typing `\`.
 - Symbol palette (Greek letters, operators, arrows).
 - Named templates with fields to fill in, using Tab to go from one to the next.
+- Keep the equation being typed if the popup closes.
 
 ### 0.9 — Comfort
 - Light and dark preview, to see the equation as the recipient will.
