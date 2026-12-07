@@ -355,6 +355,16 @@ function applySvgColor(svg, color) {
 
 // --- Aperçu ---------------------------------------------------------------
 
+// Source fautive en rouge. Sans la feuille de style de MathJax, absente ici et
+// dans l'image, son fond serait un rectangle noir qui la cache.
+function styleErrors(svg) {
+  for (const error of svg.querySelectorAll('[data-mml-node="merror"]')) {
+    error.setAttribute("fill", "#D32F2F");
+    error.setAttribute("stroke", "#D32F2F");
+    for (const rect of error.querySelectorAll("rect[data-background]")) rect.remove();
+  }
+}
+
 async function updatePreview() {
   clearTimeout(previewTimer);
   previewTimer = null;
@@ -402,8 +412,9 @@ async function updatePreview() {
     setStatus(message("noPreview"));
     return;
   }
+  styleErrors(svg);
   applySvgColor(svg, color);
-  // MathJax rend les erreurs de syntaxe en rouge dans le SVG ; on laisse
+  // Les erreurs de syntaxe sont en rouge dans le SVG ; on laisse
   // l'utilisateur les voir, mais on prévient et on autorise quand même l'insertion.
   if (svg.querySelector('[data-mml-node="merror"]')) {
     setStatus(message("syntaxWarning"), "info");

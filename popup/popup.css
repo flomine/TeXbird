@@ -221,7 +221,18 @@ button.primary {
 button.primary:disabled { opacity: 0.5; cursor: default; }
 
 /* MathJax : laisse l'équation s'afficher à la taille définie */
-mjx-container { margin: 0 !important; }
+mjx-container { position: relative; margin: 0 !important; }
+/* Copie MathML pour les lecteurs d'écran : MathJax n'ajoute le style qui la
+   masque que lors d'un rendu de page complet. */
+mjx-assistive-mml {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%);
+}
 
 /* Équations récentes et modèles */
 .src-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
